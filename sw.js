@@ -6,7 +6,7 @@
  * A página é buscada na rede primeiro (sempre a versão mais nova) e usa o cache só sem internet.
  */
 const PREFIXO = 'partner-laudo-ruido-';
-const VERSAO = 'v1';
+const VERSAO = 'v2';
 const CACHE = PREFIXO + VERSAO;
 const ESCOPO = self.registration.scope;
 const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',

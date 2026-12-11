@@ -23,6 +23,11 @@ Sistema web para elaboração de laudos de ruído ambiental externo, conforme a 
 - **Relatório em PDF** com logomarca própria, fotos, croqui, resultados e conclusão automática ou manual.
 - **Interface:** menu lateral retrátil, tema claro e escuro, tela cheia e layout para celular.
 - **Configurações:** logomarca do sistema, logomarca dos relatórios, troca de senha e cópia de segurança (exportar e restaurar).
+- **Auditoria (somente Administrador):**
+  - registra entradas, tentativas recusadas e saídas;
+  - registra inclusões, alterações (campo a campo, com o valor antigo e o novo) e exclusões de cadastros, laudos e usuários;
+  - registra mudanças de acesso, relatórios gerados, logomarcas, reconhecimento facial e cópias de segurança;
+  - tem filtros e exportação em CSV; os registros não podem ser editados nem apagados.
 
 ## Dados
 Por enquanto, os dados ficam no navegador de cada aparelho (IndexedDB). Use **Configurações → Cópia de segurança** para guardar os dados ou levá-los a outro aparelho. A camada `BD` do código isola o armazenamento, para facilitar a ligação futura a um banco na nuvem (por exemplo, Firebase).

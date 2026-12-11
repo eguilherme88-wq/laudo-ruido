@@ -163,7 +163,7 @@ const BD={
   async ler(k){const db=await this.abrir();return new Promise((ok,erro)=>{const r=db.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>erro(r.error)})},
   async gravar(k,v){const db=await this.abrir();return new Promise((ok,erro)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok();t.onerror=()=>erro(t.error)})}
 };
-const COLECOES=['usuarios','zonas','empresas','equipamentos','responsaveis','laudos','passkeys'];
+const COLECOES=['usuarios','zonas','empresas','equipamentos','responsaveis','laudos','passkeys','auditoria'];
 const dados={config:{}};COLECOES.forEach(c=>dados[c]=[]);
 async function carregar(){for(const c of COLECOES)dados[c]=(await BD.ler(c))||[];dados.config=(await BD.ler('config'))||{}}
 async function salvar(...cols){try{for(const c of cols)await BD.gravar(c,dados[c])}catch(e){toast('Não foi possível salvar: '+(e.message||e)+(String(e).includes('Quota')?' (espaço do navegador cheio — reduza as fotos).':''));throw e}}
@@ -210,21 +210,21 @@ $('formLogin').addEventListener('submit',async e=>{
     if(senha.length<8)return erroLogin('A senha precisa ter pelo menos 8 caracteres.');
     const sal=novoSal();
     const u={id:uid(),login,nome:$('loginNome').value.trim()||login,email:'',perfil:'admin',sal,senha:await hashSenha(senha,sal),acessos:acessosPadrao('admin'),ativo:true,criadoEm:new Date().toISOString()};
-    dados.usuarios.push(u);await salvar('usuarios');return entrar(u);
+    dados.usuarios.push(u);await salvar('usuarios');await auditar('Primeiro acesso: administrador criado','usuarios',u.nome,'',u);return entrar(u,'senha');
   }
   const u=dados.usuarios.find(x=>x.login===login);
-  if(!u||!(await hashSenha(senha,u.sal)===u.senha))return erroLogin('Usuário ou senha inválidos.');
-  if(!u.ativo)return erroLogin('Este usuário está desativado. Procure o administrador.');
-  entrar(u);
+  if(!u||!(await hashSenha(senha,u.sal)===u.senha)){await auditar('Tentativa de acesso recusada','acesso',login,u?'Senha incorreta':'Usuário inexistente',u||{nome:login,perfil:''});return erroLogin('Usuário ou senha inválidos.')}
+  if(!u.ativo){await auditar('Tentativa de acesso recusada','acesso',login,'Usuário desativado',u);return erroLogin('Este usuário está desativado. Procure o administrador.')}
+  entrar(u,'senha');
 });
-function entrar(u){
-  atual=u;try{sessionStorage.setItem('lrSessao',u.id)}catch(e){}
+function entrar(u,metodo){
+  atual=u;if(metodo)auditar('Entrada no sistema','acesso',u.nome,metodo==='biometria'?'Por reconhecimento facial ou digital':'Por usuário e senha');try{sessionStorage.setItem('lrSessao',u.id)}catch(e){}
   $('loginSenha').value='';$('telaLogin').classList.add('hidden');$('principal').classList.remove('hidden');
   $('usuarioNome').textContent=u.nome;$('usuarioPerfil').textContent=PERFIS[u.perfil];
   montarMenu();abrir(pode('painel')?'painel':(MODULOS.find(([k])=>pode(k))||['perfil'])[0]);
 }
-function sair(){atual=null;try{sessionStorage.removeItem('lrSessao')}catch(e){}$('principal').classList.add('hidden');$('telaLogin').classList.remove('hidden');prepararLogin()}
-$('btnSair').addEventListener('click',()=>{if(confirm('Sair do sistema?'))sair()});
+function sair(motivo){if(atual)auditar('Saída do sistema','acesso',atual.nome,motivo||'');atual=null;try{sessionStorage.removeItem('lrSessao')}catch(e){}$('principal').classList.add('hidden');$('telaLogin').classList.remove('hidden');prepararLogin()}
+$('btnSair').addEventListener('click',()=>{if(confirm('Sair do sistema?'))sair('Pelo botão Sair')});
 
 /* ---------------- reconhecimento facial / digital (WebAuthn, verificado neste aparelho) ---------------- */
 const b64u=b=>b64(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -260,7 +260,7 @@ async function loginBiometria(){
   const u=dados.usuarios.find(x=>x.id===pk.userId);if(!u||!u.ativo)throw new Error('Usuário não encontrado ou desativado.');
   pk.usadoEm=new Date().toISOString();await salvar('passkeys');return u;
 }
-$('btnFacialLogin').addEventListener('click',async()=>{$('loginErro').classList.add('hidden');try{entrar(await loginBiometria())}catch(e){erroLogin(erroBio(e))}});
+$('btnFacialLogin').addEventListener('click',async()=>{$('loginErro').classList.add('hidden');try{entrar(await loginBiometria(),'biometria')}catch(e){if(e?.name!=='NotAllowedError')auditar('Tentativa de acesso recusada','acesso','Reconhecimento facial ou digital',erroBio(e),{nome:'(não identificado)',perfil:''});erroLogin(erroBio(e))}});
 
 /* ---------------- aparência: tema, tela cheia, menu, logos ---------------- */
 document.querySelectorAll('.btnTema').forEach(b=>b.addEventListener('click',()=>{const d=document.documentElement.classList.toggle('dark');try{localStorage.setItem('lrTema',d?'escuro':'claro')}catch(e){}}));
@@ -301,16 +301,16 @@ const TITULOS={painel:'Painel',laudos:'Laudos de Ruído',laudo:'Laudo',zoneament
 function montarMenu(){
   const it=k=>pode(k)?`<button type="button" class="mi" data-tela="${k}" title="${esc(TITULOS[k])}">${svg(k)}<span class="txt">${esc(k==='zoneamento'?'Zoneamento':k==='empresas'?'Empresas':k==='cadastros'?'Cadastros gerais':TITULOS[k])}</span></button>`:'';
   const cad=['zoneamento','empresas','cadastros'].map(it).join('');
-  $('menu').innerHTML=it('painel')+it('laudos')+(cad?`<div class="rotulo">Cadastros</div><div class="sub">${cad}</div>`:'')+((pode('usuarios')||pode('configuracoes'))?'<div class="rotulo">Sistema</div>':'')+it('usuarios')+it('configuracoes');
+  $('menu').innerHTML=it('painel')+it('laudos')+(cad?`<div class="rotulo">Cadastros</div><div class="sub">${cad}</div>`:'')+((pode('usuarios')||pode('configuracoes')||atual?.perfil==='admin')?'<div class="rotulo">Sistema</div>':'')+it('usuarios')+it('configuracoes')+(atual?.perfil==='admin'?it('auditoria'):'');
 }
 $('menu').addEventListener('click',e=>{const b=e.target.closest('[data-tela]');if(b){abrir(b.dataset.tela);document.body.classList.remove('menu-aberto')}});
 let telaAtual='';
 function abrir(tela,arg){
   const mod=tela==='laudo'?'laudos':tela;
-  if(!pode(mod))return toast('Você não possui acesso a esta área.');
+  if(!pode(mod)||(tela==='auditoria'&&atual?.perfil!=='admin'))return toast('Você não possui acesso a esta área.');
   telaAtual=tela;$('tituloTela').textContent=TITULOS[tela]||'';
   document.querySelectorAll('#menu [data-tela]').forEach(b=>b.classList.toggle('ativo',b.dataset.tela===mod));
-  ({painel:telaPainel,laudos:telaLaudos,laudo:telaLaudo,zoneamento:()=>telaCrud(CRUD.zonas),empresas:()=>telaCrud(CRUD.empresas),cadastros:telaCadastros,usuarios:telaUsuarios,configuracoes:telaConfig})[tela](arg);
+  ({painel:telaPainel,laudos:telaLaudos,laudo:telaLaudo,zoneamento:()=>telaCrud(CRUD.zonas),empresas:()=>telaCrud(CRUD.empresas),cadastros:telaCadastros,usuarios:telaUsuarios,configuracoes:telaConfig,auditoria:telaAuditoria})[tela](arg);
   window.scrollTo(0,0);
 }
 function cabecalho(sobre,titulo,desc,acoes=''){return `<div class="card p-6 flex flex-col md:flex-row md:items-center justify-between gap-4"><div><span class="text-xs font-extrabold text-blue-600 tracking-wider uppercase">${esc(sobre)}</span><h2 class="text-2xl font-extrabold text-slate-900">${esc(titulo)}</h2>${desc?`<p class="text-sm text-slate-500 mt-1">${desc}</p>`:''}</div><div class="flex flex-wrap gap-2">${acoes}</div></div>`}
@@ -386,7 +386,9 @@ function formCrud(def,id){
     def.campos.forEach(c=>{let v=$('f_'+c.k).value.trim();if(c.tipo==='number')v=num(v);r[c.k]=v});
     if(def.col==='zonas'&&(r.limiteDiurno==null||r.limiteNoturno==null))return toast('Informe os limites diurno e noturno.');
     const i=dados[def.col].findIndex(q=>q.id===r.id);if(i>=0)dados[def.col][i]=r;else dados[def.col].push(r);
-    await salvar(def.col);fecharModal();toast('Cadastro salvo.');abrir(telaAtual);
+    await salvar(def.col);
+    await auditar(i>=0?'Alteração':'Inclusão',def.mod,nomeRegistro(def.col,r),i>=0?diferencas(x,r,def.campos):'');
+    fecharModal();toast('Cadastro salvo.');abrir(telaAtual);
   });
 }
 function emUso(col,id){if(col==='zonas')return dados.empresas.some(e=>e.zonaId===id)||dados.laudos.some(l=>l.zonaId===id);if(col==='empresas')return dados.laudos.some(l=>l.empresaId===id);if(col==='equipamentos')return dados.laudos.some(l=>l.sonometroId===id||l.calibradorId===id);if(col==='responsaveis')return dados.laudos.some(l=>l.responsavelId===id);return false}
@@ -395,7 +397,7 @@ document.addEventListener('click',async e=>{
   b=e.target.closest('[data-editar]');if(b){const def=Object.values(CRUD).find(d=>d.col===b.dataset.editar);if(pode(def.mod,'editar'))formCrud(def,b.dataset.id);return}
   b=e.target.closest('[data-excluir]');if(b){const def=Object.values(CRUD).find(d=>d.col===b.dataset.excluir);if(!pode(def.mod,'excluir'))return;
     if(emUso(def.col,b.dataset.id))return toast('Este cadastro está sendo usado em laudos ou empresas e não pode ser excluído.');
-    if(!confirm('Excluir este cadastro?'))return;dados[def.col]=dados[def.col].filter(r=>r.id!==b.dataset.id);await salvar(def.col);toast('Cadastro excluído.');abrir(telaAtual);return}
+    if(!confirm('Excluir este cadastro?'))return;const ex=dados[def.col].find(r=>r.id===b.dataset.id);dados[def.col]=dados[def.col].filter(r=>r.id!==b.dataset.id);await salvar(def.col);await auditar('Exclusão',def.mod,nomeRegistro(def.col,ex));toast('Cadastro excluído.');abrir(telaAtual);return}
 });
 let abaCadastro='equipamentos';
 function telaCadastros(){
@@ -529,7 +531,7 @@ function telaLaudos(){
 document.addEventListener('click',async e=>{
   let b=e.target.closest('[data-laudo]');if(b){abrir('laudo',b.dataset.laudo);return}
   b=e.target.closest('[data-relatorio]');if(b){relatorio(dados.laudos.find(l=>l.id===b.dataset.relatorio));return}
-  b=e.target.closest('[data-excluir-laudo]');if(b){if(!pode('laudos','excluir')||!confirm('Excluir este laudo? Esta ação não pode ser desfeita.'))return;dados.laudos=dados.laudos.filter(l=>l.id!==b.dataset.excluirLaudo);await salvar('laudos');toast('Laudo excluído.');abrir(telaAtual);return}
+  b=e.target.closest('[data-excluir-laudo]');if(b){if(!pode('laudos','excluir')||!confirm('Excluir este laudo? Esta ação não pode ser desfeita.'))return;{const ex=dados.laudos.find(l=>l.id===b.dataset.excluirLaudo);auditar('Exclusão','laudos','Laudo '+(ex?.numero||''),ex?(dados.empresas.find(e=>e.id===ex.empresaId)?.razao||''):'')}dados.laudos=dados.laudos.filter(l=>l.id!==b.dataset.excluirLaudo);await salvar('laudos');toast('Laudo excluído.');abrir(telaAtual);return}
 });
 function proximoNumero(){const ano=new Date().getFullYear(),n=dados.laudos.filter(l=>String(l.numero).startsWith('LR-'+ano)).map(l=>parseInt(String(l.numero).split('-')[2])||0);return `LR-${ano}-${String((n.length?Math.max(...n):0)+1).padStart(4,'0')}`}
 
@@ -651,13 +653,14 @@ async function salvarLaudo(){
   const novo=!dados.laudos.some(l=>l.id===L.id);
   if(novo&&!pode('laudos','criar')||!novo&&!pode('laudos','editar'))return toast('Sem permissão.');
   L.atualizadoEm=new Date().toISOString();L.atualizadoPor=atual.nome;if(!L.conclusaoManual)L.conclusao=conclusaoAuto(L);
-  const i=dados.laudos.findIndex(l=>l.id===L.id),copia=JSON.parse(JSON.stringify(L));if(i>=0)dados.laudos[i]=copia;else dados.laudos.push(copia);
-  await salvar('laudos');toast('Laudo salvo.');abrir('laudo',L.id);
+  const i=dados.laudos.findIndex(l=>l.id===L.id),anterior=i>=0?dados.laudos[i]:null,copia=JSON.parse(JSON.stringify(L));if(i>=0)dados.laudos[i]=copia;else dados.laudos.push(copia);
+  await salvar('laudos');
+  await auditar(anterior?'Alteração':'Inclusão','laudos','Laudo '+L.numero,(anterior?diferencasLaudo(anterior,copia)+' · ':'')+'Situação: '+SITUACAO[situacaoLaudo(copia)][0]);toast('Laudo salvo.');abrir('laudo',L.id);
 }
 
 /* ---------------- relatório ---------------- */
 function relatorio(l){
-  if(!l)return;
+  if(!l)return;auditar('Relatório gerado','laudos','Laudo '+l.numero,'Impressão / PDF');
   const z=dados.zonas.find(x=>x.id===l.zonaId),emp=dados.empresas.find(e=>e.id===l.empresaId)||{},rt=dados.responsaveis.find(r=>r.id===l.responsavelId)||{};
   const eq=id=>dados.equipamentos.find(e=>e.id===id);const son=eq(l.sonometroId),cal=eq(l.calibradorId);
   const logo=dados.config.logoRelatorio||dados.config.logoSistema||LOGO_PADRAO;
@@ -745,7 +748,8 @@ function formUsuario(id){
     if(senha){r.sal=novoSal();r.senha=await hashSenha(senha,r.sal)}
     if(id&&u.perfil==='admin'&&perfil!=='admin'&&dados.usuarios.filter(x=>x.perfil==='admin'&&x.ativo).length<=1)return toast('É preciso manter pelo menos um Administrador ativo.');
     const i=dados.usuarios.findIndex(x=>x.id===r.id);if(i>=0)dados.usuarios[i]=r;else dados.usuarios.push(r);
-    await salvar('usuarios');if(r.id===atual.id){atual=r;$('usuarioNome').textContent=r.nome;montarMenu()}
+    await salvar('usuarios');
+    await auditar(i>=0?'Alteração de usuário':'Inclusão de usuário','usuarios',r.nome,diferencasUsuario(i>=0?u:null,r,!!senha));if(r.id===atual.id){atual=r;$('usuarioNome').textContent=r.nome;montarMenu()}
     fecharModal();toast('Usuário salvo.');telaUsuarios();
   });
 }
@@ -753,7 +757,7 @@ document.addEventListener('click',async e=>{
   let b=e.target.closest('[data-usuario]');if(b){formUsuario(b.dataset.usuario);return}
   b=e.target.closest('[data-excluir-usuario]');if(b){const u=dados.usuarios.find(x=>x.id===b.dataset.excluirUsuario);if(!u||!podeGerenciar(u.perfil))return;
     if(u.perfil==='admin'&&dados.usuarios.filter(x=>x.perfil==='admin').length<=1)return toast('Não é possível excluir o único Administrador.');
-    if(!confirm(`Excluir o usuário ${u.nome}?`))return;dados.usuarios=dados.usuarios.filter(x=>x.id!==u.id);dados.passkeys=dados.passkeys.filter(p=>p.userId!==u.id);await salvar('usuarios','passkeys');toast('Usuário excluído.');telaUsuarios()}
+    if(!confirm(`Excluir o usuário ${u.nome}?`))return;auditar('Exclusão de usuário','usuarios',u.nome,'Perfil: '+PERFIS[u.perfil]);dados.usuarios=dados.usuarios.filter(x=>x.id!==u.id);dados.passkeys=dados.passkeys.filter(p=>p.userId!==u.id);await salvar('usuarios','passkeys');toast('Usuário excluído.');telaUsuarios()}
 });
 
 /* ---------------- configurações ---------------- */
@@ -775,26 +779,107 @@ function telaConfig(){
   <div class="card p-6 space-y-3"><h3 class="font-bold text-slate-900">Cópia de segurança</h3><p class="text-xs text-slate-500">Os dados ficam guardados neste navegador. Baixe uma cópia regularmente e use-a para levar os dados para outro computador.</p>
    <div class="flex flex-wrap gap-2">${atual.perfil==='admin'?'<button type="button" class="btn btn-s" id="cfgExportar">Baixar cópia (.json)</button><label class="btn btn-s cursor-pointer">Restaurar cópia<input type="file" accept="application/json" id="cfgImportar" class="hidden"></label>':'<span class="text-xs text-slate-500">Disponível para o Administrador.</span>'}</div></div>`;
   biometriaDisponivel().then(ok=>{if(!ok){$('bioAtivar').disabled=true;$('bioAviso').innerHTML='<span class="text-amber-700">Este aparelho ou navegador não oferece reconhecimento biométrico (ou a página não está em endereço seguro https).</span>'}});
-  $('bioAtivar').addEventListener('click',async()=>{const b=$('bioAtivar');b.disabled=true;$('bioAviso').innerHTML='<span class="text-slate-600">Siga as instruções do aparelho...</span>';try{await ativarBiometria();toast('Pronto! Na próxima vez use "Entrar com reconhecimento facial ou digital".');telaConfig()}catch(e){$('bioAviso').innerHTML=`<span class="text-rose-700">${esc(erroBio(e))}</span>`;b.disabled=false}});
-  $('cfgTrocarSenha').addEventListener('click',async()=>{const a=$('cfgSenhaAtual').value,n=$('cfgSenhaNova').value;if(await hashSenha(a,atual.sal)!==atual.senha)return toast('Senha atual incorreta.');if(n.length<8)return toast('A nova senha precisa ter pelo menos 8 caracteres.');atual.sal=novoSal();atual.senha=await hashSenha(n,atual.sal);await salvar('usuarios');$('cfgSenhaAtual').value=$('cfgSenhaNova').value='';toast('Senha alterada.')});
-  $('cfgExportar')?.addEventListener('click',()=>{const blob=new Blob([JSON.stringify({sistema:'partner-laudo-ruido',versao:1,geradoEm:new Date().toISOString(),dados})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`laudo-ruido-copia-${hoje()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
-  $('cfgImportar')?.addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(j.sistema!=='partner-laudo-ruido'||!j.dados?.usuarios?.length)throw new Error('Arquivo não é uma cópia deste sistema.');if(!confirm('Substituir TODOS os dados deste navegador pelos da cópia?'))return;Object.assign(dados,j.dados);await salvar(...COLECOES,'config');toast('Cópia restaurada. Entre novamente.');sair()}catch(err){toast(err.message)}});
+  $('bioAtivar').addEventListener('click',async()=>{const b=$('bioAtivar');b.disabled=true;$('bioAviso').innerHTML='<span class="text-slate-600">Siga as instruções do aparelho...</span>';try{await ativarBiometria();auditar('Reconhecimento facial ou digital ativado','configuracoes',atual.nome,nomeAparelho());toast('Pronto! Na próxima vez use "Entrar com reconhecimento facial ou digital".');telaConfig()}catch(e){$('bioAviso').innerHTML=`<span class="text-rose-700">${esc(erroBio(e))}</span>`;b.disabled=false}});
+  $('cfgTrocarSenha').addEventListener('click',async()=>{const a=$('cfgSenhaAtual').value,n=$('cfgSenhaNova').value;if(await hashSenha(a,atual.sal)!==atual.senha)return toast('Senha atual incorreta.');if(n.length<8)return toast('A nova senha precisa ter pelo menos 8 caracteres.');atual.sal=novoSal();atual.senha=await hashSenha(n,atual.sal);await salvar('usuarios');auditar('Senha alterada pelo próprio usuário','usuarios',atual.nome);$('cfgSenhaAtual').value=$('cfgSenhaNova').value='';toast('Senha alterada.')});
+  $('cfgExportar')?.addEventListener('click',()=>{const blob=new Blob([JSON.stringify({sistema:'partner-laudo-ruido',versao:1,geradoEm:new Date().toISOString(),dados})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`laudo-ruido-copia-${hoje()}.json`;a.click();auditar('Cópia de segurança baixada','configuracoes','Todos os dados');setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
+  $('cfgImportar')?.addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(j.sistema!=='partner-laudo-ruido'||!j.dados?.usuarios?.length)throw new Error('Arquivo não é uma cópia deste sistema.');if(!confirm('Substituir TODOS os dados deste navegador pelos da cópia?'))return;const quem=atual;Object.assign(dados,j.dados);if(!Array.isArray(dados.auditoria))dados.auditoria=[];await salvar(...COLECOES,'config');await auditar('Cópia de segurança restaurada','configuracoes',f.name,'Dados substituídos pela cópia',quem);toast('Cópia restaurada. Entre novamente.');sair()}catch(err){toast(err.message)}});
 }
 async function salvarConfig(){await BD.gravar('config',dados.config)}
 document.addEventListener('change',async e=>{const k=e.target.dataset?.logo;if(!k||!pode('configuracoes','editar'))return;const f=e.target.files[0];if(!f)return;
-  try{dados.config[k]=await imagemParaPng(f,600);await salvarConfig();aplicarLogos();toast('Logomarca atualizada.');telaConfig()}catch(err){e.target.value='';toast(err.message)}});
+  try{dados.config[k]=await imagemParaPng(f,600);await salvarConfig();auditar('Logomarca alterada','configuracoes',k==='logoSistema'?'Logomarca do sistema':'Logomarca dos relatórios',f.name);aplicarLogos();toast('Logomarca atualizada.');telaConfig()}catch(err){e.target.value='';toast(err.message)}});
 document.addEventListener('click',async e=>{
-  let b=e.target.closest('[data-tira-logo]');if(b){delete dados.config[b.dataset.tiraLogo];await salvarConfig();aplicarLogos();telaConfig();return}
-  b=e.target.closest('[data-tira-bio]');if(b){if(!confirm('Remover este aparelho? Nele, o acesso volta a ser só por usuário e senha.'))return;dados.passkeys=dados.passkeys.filter(p=>p.id!==b.dataset.tiraBio);await salvar('passkeys');telaConfig()}
+  let b=e.target.closest('[data-tira-logo]');if(b){auditar('Logomarca restaurada para a padrão','configuracoes',b.dataset.tiraLogo==='logoSistema'?'Logomarca do sistema':'Logomarca dos relatórios');delete dados.config[b.dataset.tiraLogo];await salvarConfig();aplicarLogos();telaConfig();return}
+  b=e.target.closest('[data-tira-bio]');if(b){if(!confirm('Remover este aparelho? Nele, o acesso volta a ser só por usuário e senha.'))return;auditar('Reconhecimento facial ou digital removido','configuracoes',atual.nome,dados.passkeys.find(p=>p.id===b.dataset.tiraBio)?.dispositivo||'');dados.passkeys=dados.passkeys.filter(p=>p.id!==b.dataset.tiraBio);await salvar('passkeys');telaConfig()}
 });
 
-/* ---------------- início ---------------- */
-(async()=>{
-  try{await carregar()}catch(e){document.body.innerHTML='<p style="padding:24px;font-family:sans-serif">Este navegador bloqueou o armazenamento local (IndexedDB). Desative o modo anônimo e tente de novo.</p>';return}
-  let sid='';try{sid=sessionStorage.getItem('lrSessao')||''}catch(e){}
-  const u=sid&&dados.usuarios.find(x=>x.id===sid&&x.ativo);
-  if(u)entrar(u);else prepararLogin();
-})();
+
+/* ---------------- auditoria (somente Administrador) ---------------- */
+// Registro de tudo o que acontece no sistema. Não há opção de editar ou apagar registros pela tela.
+IC.auditoria='<path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/>';
+TITULOS.auditoria='Auditoria do Sistema';
+const LIMITE_AUDITORIA=20000;
+const NOMES_MODULO={acesso:'Acesso',painel:'Painel',laudos:'Laudos',zoneamento:'Zoneamento',empresas:'Empresas',cadastros:'Cadastros gerais',usuarios:'Usuários',configuracoes:'Configurações'};
+async function auditar(acao,modulo,registro='',detalhes='',quem=atual){
+  try{
+    dados.auditoria.push({id:uid(),em:new Date().toISOString(),usuarioId:quem?.id||'',usuario:quem?.nome||'(desconhecido)',perfil:quem?.perfil||'',acao,modulo,registro:String(registro||''),detalhes:String(detalhes||''),aparelho:nomeAparelho()});
+    if(dados.auditoria.length>LIMITE_AUDITORIA)dados.auditoria.splice(0,dados.auditoria.length-LIMITE_AUDITORIA);
+    await BD.gravar('auditoria',dados.auditoria);
+  }catch(e){console.warn('auditoria:',e)}
+}
+function nomeRegistro(col,r){if(!r)return '';return r.nome||r.razao||(r.modelo?`${r.modelo} (série ${r.serie||'—'})`:'')||r.id}
+const valorLegivel=(c,v)=>{if(v==null||v==='')return '(vazio)';if(c?.tipo==='select'){if(c.ref)return nomeRegistro(c.ref,dados[c.ref].find(x=>x.id===v))||v;const o=(c.op||[]).find(([k])=>String(k)===String(v));return o?o[1]:v}if(c?.tipo==='date')return dataBR(v);return String(v)};
+function diferencas(antes,depois,campos){
+  const m=campos.filter(c=>String(antes?.[c.k]??'')!==String(depois?.[c.k]??'')).map(c=>`${c.l}: "${valorLegivel(c,antes?.[c.k])}" → "${valorLegivel(c,depois?.[c.k])}"`);
+  return m.length?m.join('; '):'Sem alteração de campos';
+}
+function diferencasLaudo(a,b){
+  const rot={numero:'Número',dataMedicao:'Data da medição',dataEmissao:'Data de emissão',metodo:'Método',empresaId:'Empresa',zonaId:'Zoneamento',responsavelId:'Responsável técnico',sonometroId:'Sonômetro',calibradorId:'Calibrador',calibAntes:'Verificação antes',calibDepois:'Verificação depois',art:'ART',temperatura:'Temperatura',umidade:'Umidade',vento:'Vento',tempo:'Tempo',objetivo:'Objetivo',fontes:'Fontes sonoras',obs:'Observações',conclusao:'Conclusão'};
+  const m=Object.keys(rot).filter(k=>String(a[k]??'')!==String(b[k]??'')).map(k=>rot[k]);
+  const pa=a.pontos||[],pb=b.pontos||[];
+  if(pa.length!==pb.length)m.push(`Pontos: ${pa.length} → ${pb.length}`);
+  else if(JSON.stringify(pa.map(p=>({...p,fotos:(p.fotos||[]).length})))!==JSON.stringify(pb.map(p=>({...p,fotos:(p.fotos||[]).length}))))m.push('Medições dos pontos');
+  if(pa.reduce((s,p)=>s+(p.fotos||[]).length,0)!==pb.reduce((s,p)=>s+(p.fotos||[]).length,0)||(a.fotosGerais||[]).length!==(b.fotosGerais||[]).length)m.push('Fotos');
+  if((a.croqui||'')!==(b.croqui||''))m.push('Croqui');
+  return m.length?'Alterado: '+m.join(', '):'Sem alteração de campos';
+}
+function diferencasUsuario(a,b,trocouSenha){
+  if(!a)return `Perfil: ${PERFIS[b.perfil]} · login: ${b.login}`;
+  const m=[];
+  if(a.nome!==b.nome)m.push(`Nome: "${a.nome}" → "${b.nome}"`);
+  if(a.login!==b.login)m.push(`Login: "${a.login}" → "${b.login}"`);
+  if((a.email||'')!==(b.email||''))m.push('E-mail alterado');
+  if(a.perfil!==b.perfil)m.push(`Perfil: ${PERFIS[a.perfil]} → ${PERFIS[b.perfil]}`);
+  if(!!a.ativo!==!!b.ativo)m.push(b.ativo?'Usuário reativado':'Usuário desativado');
+  if(trocouSenha)m.push('Senha redefinida');
+  const nomesMod=Object.fromEntries(MODULOS),nomesAc=Object.fromEntries(ACOES),ac=[];
+  MODULOS.forEach(([k])=>ACOES.forEach(([x])=>{const v1=!!a.acessos?.[k]?.[x],v2=!!b.acessos?.[k]?.[x];if(v1!==v2)ac.push(`${nomesMod[k]}/${nomesAc[x]} ${v2?'concedido':'retirado'}`)}));
+  if(ac.length)m.push('Acessos: '+ac.join(', '));
+  return m.length?m.join('; '):'Sem alteração';
+}
+let filtroAud={de:'',ate:'',usuario:'',modulo:'',acao:'',busca:'',pagina:0};
+function registrosAuditoria(){
+  const f=filtroAud,b=f.busca.trim().toLowerCase();
+  return dados.auditoria.filter(r=>(!f.de||r.em.slice(0,10)>=f.de)&&(!f.ate||r.em.slice(0,10)<=f.ate)&&(!f.usuario||r.usuario===f.usuario)&&(!f.modulo||r.modulo===f.modulo)&&(!f.acao||r.acao===f.acao)
+    &&(!b||[r.usuario,r.acao,r.registro,r.detalhes,r.aparelho].join(' ').toLowerCase().includes(b))).slice().reverse();
+}
+function corAcao(a){return /recusad|Exclusão|removid/.test(a)?'s-nao':/Inclusão|ativad|criado/.test(a)?'s-ok':/Alteração|alterad|restaurad|redefin/.test(a)?'s-inc':'s-nd'}
+function telaAuditoria(){
+  if(atual?.perfil!=='admin')return toast('Somente o Administrador acessa a auditoria.');
+  const lista=registrosAuditoria(),POR=50,pag=Math.min(filtroAud.pagina,Math.max(0,Math.ceil(lista.length/POR)-1)),fatia=lista.slice(pag*POR,pag*POR+POR);
+  const usuarios=[...new Set(dados.auditoria.map(r=>r.usuario))].sort(),acoes=[...new Set(dados.auditoria.map(r=>r.acao))].sort(),mods=[...new Set(dados.auditoria.map(r=>r.modulo))];
+  const hojeStr=hoje(),deHoje=dados.auditoria.filter(r=>r.em.slice(0,10)===hojeStr),recus=dados.auditoria.filter(r=>/recusad/.test(r.acao)&&r.em.slice(0,10)===hojeStr).length;
+  const sel=(id,rot,ops,v)=>`<div><label class="lbl" for="${id}">${rot}</label><select id="${id}" class="inp"><option value="">Todos</option>${ops.map(([k,t])=>`<option value="${esc(k)}"${v===k?' selected':''}>${esc(t)}</option>`).join('')}</select></div>`;
+  $('conteudo').innerHTML=cabecalho('Sistema · somente Administrador','Auditoria do Sistema','Registro de acessos e alterações feitas por todos os usuários. Os registros não podem ser editados nem apagados.',
+    '<button type="button" class="btn btn-s" id="audCsv">⬇ Exportar (CSV)</button>')+
+  `<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="card p-5 flex items-center gap-4"><div class="tile w-12 h-12 rounded-xl flex items-center justify-center" style="background:#eff6ff">${svg('auditoria').replace('stroke="currentColor"','stroke="#2563eb"')}</div><div><div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Registros</div><div class="text-3xl font-extrabold text-slate-900">${dados.auditoria.length}</div></div></div>
+    <div class="card p-5 flex items-center gap-4"><div class="tile w-12 h-12 rounded-xl flex items-center justify-center" style="background:#ecfdf5">${pict('pend','#059669')}</div><div><div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Eventos hoje</div><div class="text-3xl font-extrabold text-slate-900">${deHoje.length}</div></div></div>
+    <div class="card p-5 flex items-center gap-4"><div class="tile w-12 h-12 rounded-xl flex items-center justify-center" style="background:#fff1f2">${pict('nao','#e11d48')}</div><div><div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Acessos recusados hoje</div><div class="text-3xl font-extrabold text-slate-900">${recus}</div></div></div>
+  </div>
+  <div class="card p-5 grid grid-cols-2 md:grid-cols-6 gap-3 items-end">
+    <div><label class="lbl" for="audDe">De</label><input type="date" id="audDe" class="inp" value="${esc(filtroAud.de)}"></div>
+    <div><label class="lbl" for="audAte">Até</label><input type="date" id="audAte" class="inp" value="${esc(filtroAud.ate)}"></div>
+    ${sel('audUsuario','Usuário',usuarios.map(u=>[u,u]),filtroAud.usuario)}
+    ${sel('audModulo','Módulo',mods.map(m=>[m,NOMES_MODULO[m]||m]),filtroAud.modulo)}
+    ${sel('audAcao','Ação',acoes.map(a=>[a,a]),filtroAud.acao)}
+    <div><label class="lbl" for="audBusca">Buscar</label><input id="audBusca" class="inp" value="${esc(filtroAud.busca)}" placeholder="Registro, detalhe..."></div>
+  </div>
+  <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="t"><thead><tr><th>Data e hora</th><th>Usuário</th><th>Ação</th><th>Módulo</th><th>Registro</th><th>Detalhes</th><th>Aparelho</th></tr></thead><tbody>${
+    fatia.length?fatia.map(r=>`<tr><td class="whitespace-nowrap">${new Date(r.em).toLocaleString('pt-BR')}</td><td><b>${esc(r.usuario)}</b>${r.perfil?`<div class="text-xs text-slate-500">${PERFIS[r.perfil]||''}</div>`:''}</td><td><span class="selo ${corAcao(r.acao)}">${esc(r.acao)}</span></td><td>${esc(NOMES_MODULO[r.modulo]||r.modulo)}</td><td>${esc(r.registro)}</td><td class="text-xs text-slate-600" style="max-width:420px">${esc(r.detalhes)}</td><td class="text-xs text-slate-500 whitespace-nowrap">${esc(r.aparelho)}</td></tr>`).join('')
+    :'<tr><td colspan="7" class="text-center text-slate-500 py-10">Nenhum registro encontrado.</td></tr>'}</tbody></table></div>
+    <div class="p-4 flex flex-wrap justify-between items-center gap-2 text-sm text-slate-600 border-t border-slate-200"><span>${lista.length} registro(s)${lista.length>POR?` · página ${pag+1} de ${Math.ceil(lista.length/POR)}`:''}</span>
+      <div class="flex gap-2"><button type="button" class="btn btn-s !py-1.5" id="audAnt"${pag===0?' disabled':''}>← Mais recentes</button><button type="button" class="btn btn-s !py-1.5" id="audProx"${(pag+1)*POR>=lista.length?' disabled':''}>Mais antigos →</button></div></div></div>`;
+  const ligar=(id,k,ev='change')=>$(id).addEventListener(ev,()=>{filtroAud[k]=$(id).value;filtroAud.pagina=0;const foco=id==='audBusca',p=$(id).selectionStart;telaAuditoria();if(foco){$('audBusca').focus();$('audBusca').setSelectionRange(p,p)}});
+  ligar('audDe','de');ligar('audAte','ate');ligar('audUsuario','usuario');ligar('audModulo','modulo');ligar('audAcao','acao');ligar('audBusca','busca','input');
+  $('audAnt').addEventListener('click',()=>{filtroAud.pagina=Math.max(0,pag-1);telaAuditoria()});
+  $('audProx').addEventListener('click',()=>{filtroAud.pagina=pag+1;telaAuditoria()});
+  $('audCsv').addEventListener('click',()=>{
+    const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+    const linhas=[['Data e hora','Usuário','Perfil','Ação','Módulo','Registro','Detalhes','Aparelho'].map(q).join(';'),...lista.map(r=>[new Date(r.em).toLocaleString('pt-BR'),r.usuario,PERFIS[r.perfil]||'',r.acao,NOMES_MODULO[r.modulo]||r.modulo,r.registro,r.detalhes,r.aparelho].map(q).join(';'))];
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+linhas.join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download=`auditoria-laudo-ruido-${hoje()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    auditar('Auditoria exportada (CSV)','configuracoes',`${lista.length} registro(s)`);
+  });
+}
 
 /* ---------------- instalar como aplicativo (PWA) ---------------- */
 // Windows, Linux, macOS (Chrome/Edge) e Android: instala pelo próprio navegador. iPhone/iPad e Safari: mostra o passo a passo.
@@ -829,6 +914,13 @@ document.addEventListener('click',async e=>{
 });
 if('serviceWorker' in navigator&&isSecureContext)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(e=>console.warn('service worker:',e)));
 verificarInstalado();
+/* ---------------- início ---------------- */
+(async()=>{
+  try{await carregar()}catch(e){document.body.innerHTML='<p style="padding:24px;font-family:sans-serif">Este navegador bloqueou o armazenamento local (IndexedDB). Desative o modo anônimo e tente de novo.</p>';return}
+  let sid='';try{sid=sessionStorage.getItem('lrSessao')||''}catch(e){}
+  const u=sid&&dados.usuarios.find(x=>x.id===sid&&x.ativo);
+  if(u)entrar(u);else prepararLogin();
+})();
 </script>
 </body>
 </html>
