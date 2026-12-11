@@ -261,6 +261,18 @@ $('fundoMenu').addEventListener('click',()=>document.body.classList.remove('menu
 const LOGO_PADRAO='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 70"><text x="0" y="44" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="46" fill="#16a34a">Partner</text><path d="M206 10h22v22M198 18h22v22" fill="none" stroke="#84cc16" stroke-width="6"/><text x="2" y="64" font-family="Arial,Helvetica,sans-serif" font-size="12.5" letter-spacing="3.4" fill="#4ade80">SISTEMAS MODULARES</text></svg>');
 const ICONE_MINI='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><text x="4" y="31" font-family="Arial" font-weight="700" font-size="30" fill="#22c55e">P</text><path d="M26 6h9v9M22 10h9v9" fill="none" stroke="#84cc16" stroke-width="3"/></svg>');
 function aplicarLogos(){const l=dados.config.logoSistema||LOGO_PADRAO;$('logoSistema').src=l;$('logoMini').src=dados.config.logoSistema||ICONE_MINI;$('logoLogin').src=l}
+// se uma logomarca salva não abrir, mostra a logomarca padrão no lugar (em vez do ícone de imagem quebrada)
+[['logoSistema',()=>LOGO_PADRAO],['logoLogin',()=>LOGO_PADRAO],['logoMini',()=>ICONE_MINI]].forEach(([id,pad])=>$(id).addEventListener('error',e=>{const p=pad();if(e.target.src!==p)e.target.src=p}));
+// carrega qualquer imagem (inclusive SVG) e devolve PNG; recusa arquivo que o navegador não consegue desenhar
+function imagemParaPng(arquivo,max=600){return new Promise((ok,erro)=>{
+  const fr=new FileReader();fr.onerror=()=>erro(new Error('Não foi possível ler o arquivo.'));
+  fr.onload=()=>{const img=new Image();
+    img.onload=()=>{let w=img.naturalWidth,h=img.naturalHeight;if(!w||!h){w=max;h=Math.round(max/3)} // SVG sem tamanho definido
+      const k=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+      try{c.getContext('2d').drawImage(img,0,0,c.width,c.height);const url=c.toDataURL('image/png');if(url.length<200)throw 0;ok(url)}catch(_){erro(new Error('Não foi possível usar esta imagem. Envie um PNG ou JPG.'))}};
+    img.onerror=()=>erro(new Error('O navegador não conseguiu abrir esta imagem. Envie um PNG ou JPG (ou um SVG exportado com largura e altura).'));
+    img.src=fr.result};
+  fr.readAsDataURL(arquivo)})}
 function reduzirImagem(arquivo,max=1280,tipo='image/jpeg',q=.72){return new Promise((ok,erro)=>{const fr=new FileReader();fr.onload=()=>{const img=new Image();img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);ok(c.toDataURL(tipo,q))};img.onerror=()=>erro(new Error('Imagem inválida.'));img.src=fr.result};fr.onerror=()=>erro(fr.error);fr.readAsDataURL(arquivo)})}
 
 /* ---------------- menu e navegação ---------------- */
@@ -656,7 +668,7 @@ function relatorio(l){
   .ass{margin-top:40px;text-align:center;break-inside:avoid}.ass div{border-top:1px solid #111;width:60%;margin:0 auto;padding-top:4px}
   .rod{margin-top:24px;font-size:8pt;color:#64748b;text-align:center}
   </style></head><body>
-  <div class="cab"><img src="${logo}" alt="Logomarca"><div class="i">Laudo de Ruído Externo<b>Nº ${esc(l.numero)}</b>Emitido em ${dataBR(l.dataEmissao)}</div></div>
+  <div class="cab"><img src="${logo}" alt="Logomarca" onerror="this.onerror=null;this.src='${LOGO_PADRAO.replace(/'/g,"%27")}'"><div class="i">Laudo de Ruído Externo<b>Nº ${esc(l.numero)}</b>Emitido em ${dataBR(l.dataEmissao)}</div></div>
   <h1>Laudo técnico de avaliação de ruído ambiental</h1><div class="sub">Conforme Resolução CONAMA nº 01/1990 e ABNT NBR 10151:2019</div>
   <h2>1. Identificação</h2><table class="kv"><tr><td>Empresa avaliada</td><td>${esc(emp.razao||'—')}${emp.cnpj?' — CNPJ/CPF '+esc(emp.cnpj):''}</td></tr><tr><td>Endereço</td><td>${esc([emp.endereco,emp.bairro,[emp.cidade,emp.uf].filter(Boolean).join('/'),emp.cep].filter(Boolean).join(', ')||'—')}</td></tr>
    <tr><td>Atividade / fonte</td><td>${esc(emp.atividade||'—')}</td></tr><tr><td>Zoneamento</td><td>${esc(z?.nome||'—')} — ${esc(tipoArea(z?.tipoArea)?.[1]||'—')}</td></tr>
@@ -738,7 +750,7 @@ function telaConfig(){
   const ed=pode('configuracoes','editar');
   const meus=dados.passkeys.filter(p=>p.userId===atual.id);
   const bloco=(chave,titulo,desc)=>`<div class="border border-slate-200 rounded-xl p-5 bg-slate-50 space-y-3"><h3 class="font-bold text-slate-900">${titulo}</h3><p class="text-xs text-slate-500">${desc}</p>
-   <div class="bg-white border border-slate-200 rounded-lg p-3 flex items-center justify-center" style="min-height:90px;background:${chave==='logoSistema'?'#000':'#fff'}"><img src="${dados.config[chave]||LOGO_PADRAO}" alt="Prévia" class="max-h-16 max-w-full object-contain"></div>
+   <div class="bg-white border border-slate-200 rounded-lg p-3 flex items-center justify-center" style="min-height:90px;background:${chave==='logoSistema'?'#000':'#fff'}"><img src="${dados.config[chave]||LOGO_PADRAO}" alt="Prévia" class="max-h-16 max-w-full object-contain" onerror="this.onerror=null;this.src=LOGO_PADRAO;this.insertAdjacentHTML('afterend','<span class=&quot;text-xs text-rose-600 ml-2&quot;>A imagem salva não abre — envie outra.</span>')"></div>
    ${ed?`<div class="flex flex-wrap gap-3 items-center"><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-logo="${chave}" class="text-sm"><button type="button" class="btn btn-s !py-1.5 text-xs" data-tira-logo="${chave}">Restaurar padrão</button></div>`:'<p class="text-xs text-slate-500">Somente quem tem permissão de editar as configurações pode trocar.</p>'}</div>`;
   $('conteudo').innerHTML=cabecalho('Sistema','Configurações','Aparência do sistema e acesso por reconhecimento facial ou digital.')+
   `<div class="card p-6 grid md:grid-cols-2 gap-6">${bloco('logoSistema','Logomarca do sistema','Aparece no canto superior esquerdo, no topo do menu lateral, e na tela de acesso. Prefira imagem clara ou com fundo transparente (o fundo do menu é escuro).')}${bloco('logoRelatorio','Logomarca dos relatórios','Aparece no cabeçalho dos laudos impressos e em PDF. Se não houver, usa a logomarca do sistema.')}</div>
@@ -759,7 +771,7 @@ function telaConfig(){
 }
 async function salvarConfig(){await BD.gravar('config',dados.config)}
 document.addEventListener('change',async e=>{const k=e.target.dataset?.logo;if(!k||!pode('configuracoes','editar'))return;const f=e.target.files[0];if(!f)return;
-  try{dados.config[k]=f.type==='image/svg+xml'?await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(f)}):await reduzirImagem(f,600,'image/png');await salvarConfig();aplicarLogos();toast('Logomarca atualizada.');telaConfig()}catch(err){toast(err.message)}});
+  try{dados.config[k]=await imagemParaPng(f,600);await salvarConfig();aplicarLogos();toast('Logomarca atualizada.');telaConfig()}catch(err){e.target.value='';toast(err.message)}});
 document.addEventListener('click',async e=>{
   let b=e.target.closest('[data-tira-logo]');if(b){delete dados.config[b.dataset.tiraLogo];await salvarConfig();aplicarLogos();telaConfig();return}
   b=e.target.closest('[data-tira-bio]');if(b){if(!confirm('Remover este aparelho? Nele, o acesso volta a ser só por usuário e senha.'))return;dados.passkeys=dados.passkeys.filter(p=>p.id!==b.dataset.tiraBio);await salvar('passkeys');telaConfig()}
