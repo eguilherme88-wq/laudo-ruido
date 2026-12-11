@@ -762,13 +762,14 @@ document.addEventListener('click',async e=>{
 
 /* ---------------- configurações ---------------- */
 function telaConfig(){
-  const ed=pode('configuracoes','editar');
+  // logomarca do sistema: só o Administrador; logomarca dos relatórios: Administrador e Master
+  const podeLogo=k=>atual.perfil==='admin'||(k==='logoRelatorio'&&(atual.perfil==='master'||pode('configuracoes','editar')));
   const meus=dados.passkeys.filter(p=>p.userId===atual.id);
   const bloco=(chave,titulo,desc)=>`<div class="border border-slate-200 rounded-xl p-5 bg-slate-50 space-y-3"><h3 class="font-bold text-slate-900">${titulo}</h3><p class="text-xs text-slate-500">${desc}</p>
    <div class="bg-white border border-slate-200 rounded-lg p-3 flex items-center justify-center" style="min-height:90px;background:${chave==='logoSistema'?'#000':'#fff'}"><img src="${dados.config[chave]||LOGO_PADRAO}" alt="Prévia" class="max-h-16 max-w-full object-contain" onerror="this.onerror=null;this.src=LOGO_PADRAO;this.insertAdjacentHTML('afterend','<span class=&quot;text-xs text-rose-600 ml-2&quot;>A imagem salva não abre — envie outra.</span>')"></div>
-   ${ed?`<div class="flex flex-wrap gap-3 items-center"><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-logo="${chave}" class="text-sm"><button type="button" class="btn btn-s !py-1.5 text-xs" data-tira-logo="${chave}">Restaurar padrão</button></div>`:'<p class="text-xs text-slate-500">Somente quem tem permissão de editar as configurações pode trocar.</p>'}</div>`;
+   ${podeLogo(chave)?`<div class="flex flex-wrap gap-3 items-center"><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-logo="${chave}" class="text-sm"><button type="button" class="btn btn-s !py-1.5 text-xs" data-tira-logo="${chave}">Restaurar padrão</button></div>`:'<p class="text-xs text-slate-500">Somente quem tem permissão de editar as configurações pode trocar.</p>'}</div>`;
   $('conteudo').innerHTML=cabecalho('Sistema','Configurações','Aparência do sistema e acesso por reconhecimento facial ou digital.')+
-  `<div class="card p-6 grid md:grid-cols-2 gap-6">${bloco('logoSistema','Logomarca do sistema','Aparece no canto superior esquerdo, no topo do menu lateral, e na tela de acesso. Prefira imagem clara ou com fundo transparente (o fundo do menu é escuro).')}${bloco('logoRelatorio','Logomarca dos relatórios','Aparece no cabeçalho dos laudos impressos e em PDF. Se não houver, usa a logomarca do sistema.')}</div>
+  `<div class="card p-6 grid ${atual.perfil==='admin'?'md:grid-cols-2':''} gap-6">${atual.perfil==='admin'?bloco('logoSistema','Logomarca do sistema','Aparece no canto superior esquerdo, no topo do menu lateral, e na tela de acesso. Prefira imagem clara ou com fundo transparente (o fundo do menu é escuro).'):''}${bloco('logoRelatorio','Logomarca dos relatórios','Aparece no cabeçalho dos laudos impressos e em PDF. Se não houver, usa a logomarca do sistema.')}</div>
   <div class="card p-6 space-y-4"><h3 class="font-bold text-slate-900">Reconhecimento facial ou digital</h3>
    <p class="text-sm text-slate-600">Entre sem digitar a senha, usando o próprio aparelho: <b>Windows Hello</b> no computador, <b>Face ID</b> no iPhone e iPad, ou a <b>digital</b> no Android (na maioria dos Androids o rosto não é aceito para isso). A imagem do rosto e a digital não saem do aparelho. O cadastro vale para este aparelho e este navegador.</p>
    <div id="bioAviso" class="text-sm"></div>
@@ -785,10 +786,10 @@ function telaConfig(){
   $('cfgImportar')?.addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(j.sistema!=='partner-laudo-ruido'||!j.dados?.usuarios?.length)throw new Error('Arquivo não é uma cópia deste sistema.');if(!confirm('Substituir TODOS os dados deste navegador pelos da cópia?'))return;const quem=atual;Object.assign(dados,j.dados);if(!Array.isArray(dados.auditoria))dados.auditoria=[];await salvar(...COLECOES,'config');await auditar('Cópia de segurança restaurada','configuracoes',f.name,'Dados substituídos pela cópia',quem);toast('Cópia restaurada. Entre novamente.');sair()}catch(err){toast(err.message)}});
 }
 async function salvarConfig(){await BD.gravar('config',dados.config)}
-document.addEventListener('change',async e=>{const k=e.target.dataset?.logo;if(!k||!pode('configuracoes','editar'))return;const f=e.target.files[0];if(!f)return;
+document.addEventListener('change',async e=>{const k=e.target.dataset?.logo;if(!k||!(atual?.perfil==='admin'||(k==='logoRelatorio'&&(atual?.perfil==='master'||pode('configuracoes','editar')))))return;const f=e.target.files[0];if(!f)return;
   try{dados.config[k]=await imagemParaPng(f,600);await salvarConfig();auditar('Logomarca alterada','configuracoes',k==='logoSistema'?'Logomarca do sistema':'Logomarca dos relatórios',f.name);aplicarLogos();toast('Logomarca atualizada.');telaConfig()}catch(err){e.target.value='';toast(err.message)}});
 document.addEventListener('click',async e=>{
-  let b=e.target.closest('[data-tira-logo]');if(b){auditar('Logomarca restaurada para a padrão','configuracoes',b.dataset.tiraLogo==='logoSistema'?'Logomarca do sistema':'Logomarca dos relatórios');delete dados.config[b.dataset.tiraLogo];await salvarConfig();aplicarLogos();telaConfig();return}
+  let b=e.target.closest('[data-tira-logo]');if(b){const k=b.dataset.tiraLogo;if(!(atual?.perfil==='admin'||(k==='logoRelatorio'&&(atual?.perfil==='master'||pode('configuracoes','editar')))))return;auditar('Logomarca restaurada para a padrão','configuracoes',b.dataset.tiraLogo==='logoSistema'?'Logomarca do sistema':'Logomarca dos relatórios');delete dados.config[b.dataset.tiraLogo];await salvarConfig();aplicarLogos();telaConfig();return}
   b=e.target.closest('[data-tira-bio]');if(b){if(!confirm('Remover este aparelho? Nele, o acesso volta a ser só por usuário e senha.'))return;auditar('Reconhecimento facial ou digital removido','configuracoes',atual.nome,dados.passkeys.find(p=>p.id===b.dataset.tiraBio)?.dispositivo||'');dados.passkeys=dados.passkeys.filter(p=>p.id!==b.dataset.tiraBio);await salvar('passkeys');telaConfig()}
 });
 
