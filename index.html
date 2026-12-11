@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Partner | Laudo de Ruído Externo</title>
+<meta name="theme-color" content="#0f172a">
+<script>try{if(localStorage.getItem('lrTema')==='escuro')document.documentElement.classList.add('dark')}catch(e){}</script>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root{--menu:272px}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f1f5f9;color:#0f172a}
+  .hidden{display:none!important}
+  /* menu lateral */
+  #sidebar{position:fixed;inset:0 auto 0 0;width:var(--menu);background:#0f172a;color:#cbd5e1;display:flex;flex-direction:column;z-index:40;transition:width .2s,transform .2s}
+  #sidebar .logo{height:84px;display:flex;align-items:center;justify-content:center;background:#000;border-bottom:1px solid #1e293b;padding:10px 16px}
+  #sidebar .logo img{max-height:62px;max-width:100%;object-fit:contain}
+  #sidebar nav{flex:1;overflow-y:auto;padding:16px 12px}
+  .mi{width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:600;color:#cbd5e1;text-align:left}
+  .mi:hover{background:#1e293b;color:#fff}.mi.ativo{background:#1e293b;color:#fff;box-shadow:inset 3px 0 0 #22c55e}
+  .mi svg{width:20px;height:20px;flex-shrink:0}
+  .rotulo{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#64748b;padding:16px 12px 6px}
+  .sub{margin-left:14px;padding-left:8px;border-left:1px solid #1e293b}
+  .sub .mi{font-size:13px;padding:8px 10px}
+  #recolher{position:fixed;top:50%;left:calc(var(--menu) - 17px);width:34px;height:34px;border-radius:999px;background:#1e293b;color:#fff;border:2px solid #334155;display:flex;align-items:center;justify-content:center;z-index:45;transition:left .2s,transform .2s;transform:translateY(-50%)}
+  #recolher:hover{background:#2563eb}
+  body.recolhido{--menu:76px}
+  body.recolhido #sidebar .txt,body.recolhido #sidebar .rotulo{display:none}
+  body.recolhido #sidebar .sub{margin-left:0;padding-left:0;border:0}
+  body.recolhido .mi{justify-content:center}
+  body.recolhido #recolher svg{transform:rotate(180deg)}
+  body.recolhido #logoSistema{display:none}body:not(.recolhido) #logoMini{display:none}
+  #principal{margin-left:var(--menu);min-height:100vh;display:flex;flex-direction:column;transition:margin .2s}
+  #topo{height:64px;background:#0f172a;color:#fff;display:flex;align-items:center;gap:12px;padding:0 20px;position:sticky;top:0;z-index:30}
+  .tb{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#cbd5e1}.tb:hover{background:#1e293b;color:#fff}.tb svg{width:20px;height:20px}
+  #menuCelular{display:none}
+  @media (max-width:900px){
+    #sidebar{transform:translateX(-100%);width:272px}
+    body.menu-aberto #sidebar{transform:none}
+    body.menu-aberto #fundoMenu{display:block}
+    #principal{margin-left:0}#recolher{display:none}#menuCelular{display:flex}
+    body.recolhido #sidebar .txt,body.recolhido #sidebar .rotulo{display:revert}
+    #topo .nomeUsuario{display:none}
+  }
+  #fundoMenu{display:none;position:fixed;inset:0;background:rgba(2,6,23,.55);z-index:35}
+  .card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .inp{width:100%;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;font-size:14px}
+  .inp:focus{outline:2px solid #bfdbfe;background:#fff}
+  .lbl{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#475569;margin-bottom:6px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:700}
+  .btn-p{background:linear-gradient(90deg,#2563eb,#4f46e5);color:#fff}.btn-p:hover{filter:brightness(1.08)}
+  .btn-s{background:#fff;border:1px solid #cbd5e1;color:#334155}.btn-s:hover{background:#f8fafc}
+  .btn-d{background:#fff1f2;border:1px solid #fecdd3;color:#be123c}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  table.t{width:100%;font-size:14px;border-collapse:collapse}
+  table.t th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#64748b;background:#f8fafc;padding:10px 12px;border-bottom:1px solid #e2e8f0}
+  table.t td{padding:10px 12px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+  .selo{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:3px 10px;border:1px solid}
+  .s-ok{background:#ecfdf5;color:#047857;border-color:#a7f3d0}.s-nao{background:#fff1f2;color:#be123c;border-color:#fecdd3}
+  .s-inc{background:#fffbeb;color:#b45309;border-color:#fde68a}.s-nd{background:#f1f5f9;color:#475569;border-color:#e2e8f0}
+  #toast{position:fixed;bottom:24px;right:24px;z-index:80;background:#0f172a;color:#fff;padding:14px 18px;border-radius:12px;font-size:14px;max-width:420px;box-shadow:0 10px 30px rgba(0,0,0,.3);display:none}
+  .modal{position:fixed;inset:0;background:rgba(2,6,23,.6);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:32px 16px;overflow:auto}
+  .modal>div{width:100%;max-width:760px}
+  .fotos img{width:120px;height:90px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0}
+  /* tema escuro */
+  html.dark body{background:#020617;color:#e2e8f0}
+  html.dark .card,html.dark .bg-white{background:#0f172a!important;border-color:#1e293b!important;color:#e2e8f0}
+  html.dark .inp{background:#020617;border-color:#334155;color:#e2e8f0}
+  html.dark .lbl,html.dark .text-slate-500,html.dark .text-slate-600{color:#94a3b8!important}
+  html.dark .text-slate-900,html.dark .text-slate-800,html.dark .text-slate-700{color:#f1f5f9!important}
+  html.dark table.t th{background:#0b1220;color:#94a3b8;border-color:#1e293b}html.dark table.t td{border-color:#1e293b}
+  html.dark .btn-s{background:#0f172a;border-color:#334155;color:#e2e8f0}
+  html.dark .bg-slate-50{background:#0b1220!important}html.dark .border-slate-200{border-color:#1e293b!important}
+  html.dark #logoLogin{filter:brightness(0) invert(1)}
+  @media print{body *{visibility:hidden}}
+</style>
+</head>
+<body>
+<div id="toast" role="status"></div>
+
+<!-- ============ LOGIN ============ -->
+<div id="telaLogin" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80">
+  <div class="card w-full max-w-md p-8 relative" style="border-top:6px solid #2563eb">
+    <button type="button" class="tb absolute top-4 right-4 !text-slate-500 btnTema" aria-label="Tema claro ou escuro" title="Tema claro / escuro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+    <div class="flex justify-center mb-5"><img id="logoLogin" alt="Partner Sistemas Modulares" class="max-h-20 max-w-[240px] object-contain"></div>
+    <h1 class="text-xl font-extrabold text-slate-900 text-center">Laudo de Ruído Externo</h1>
+    <p class="text-sm text-slate-500 text-center mb-6">CONAMA 01/1990 · ABNT NBR 10151:2019</p>
+    <div id="primeiroAcesso" class="hidden mb-4 text-xs bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-3">Primeiro acesso: crie a conta de <b>Administrador</b> preenchendo usuário e senha (mínimo 8 caracteres).</div>
+    <form id="formLogin" class="space-y-4" autocomplete="on">
+      <div><label class="lbl" for="loginUsuario">Usuário</label><input id="loginUsuario" class="inp" autocomplete="username" required></div>
+      <div><label class="lbl" for="loginSenha">Senha</label><input id="loginSenha" type="password" class="inp" autocomplete="current-password" required></div>
+      <div id="loginNomeBox" class="hidden"><label class="lbl" for="loginNome">Seu nome</label><input id="loginNome" class="inp"></div>
+      <button class="btn btn-p w-full py-3" id="btnEntrar">Entrar no sistema</button>
+      <div id="loginErro" class="hidden text-xs bg-rose-50 border border-rose-200 text-rose-700 rounded-lg p-3"></div>
+    </form>
+    <div id="facialLoginBox" class="hidden mt-4">
+      <div class="flex items-center gap-3 text-[11px] font-semibold text-slate-400 uppercase"><span class="flex-1 h-px bg-slate-200"></span>ou<span class="flex-1 h-px bg-slate-200"></span></div>
+      <button type="button" id="btnFacialLogin" class="btn btn-s w-full mt-3 py-3">☺ Entrar com reconhecimento facial ou digital</button>
+    </div>
+    <p class="text-[11px] text-slate-400 text-center mt-6">© <span class="ano"></span> Partner Sistemas Modulares. Todos os direitos reservados.</p>
+  </div>
+</div>
+
+<!-- ============ APLICAÇÃO ============ -->
+<div id="fundoMenu"></div>
+<aside id="sidebar" aria-label="Menu principal">
+  <div class="logo"><img id="logoSistema" alt="Logomarca do sistema"><img id="logoMini" alt="" class="!max-h-10"></div>
+  <nav id="menu"></nav>
+</aside>
+<button type="button" id="recolher" aria-label="Recolher ou expandir o menu" title="Recolher / expandir menu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg></button>
+
+<div id="principal" class="hidden">
+  <header id="topo">
+    <button type="button" class="tb" id="menuCelular" aria-label="Abrir menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <h1 id="tituloTela" class="font-bold text-lg flex-1 truncate">Painel</h1>
+    <button type="button" class="tb btnTema" aria-label="Tema claro ou escuro" title="Tema claro / escuro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+    <button type="button" class="tb" id="btnTelaCheia" aria-label="Tela cheia" title="Tela cheia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M16 21h3a2 2 0 0 0 2-2v-3M8 21H5a2 2 0 0 1-2-2v-3"/></svg></button>
+    <div class="hidden md:block w-px h-8 bg-slate-700 mx-1"></div>
+    <div class="nomeUsuario text-right leading-tight"><div id="usuarioNome" class="text-sm font-semibold"></div><div id="usuarioPerfil" class="text-[11px] text-sky-300 font-bold uppercase"></div></div>
+    <button type="button" class="tb" id="btnSair" aria-label="Sair do sistema" title="Sair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
+  </header>
+  <main id="conteudo" class="flex-1 p-4 md:p-8 space-y-6 max-w-7xl w-full mx-auto"></main>
+  <footer class="text-center text-xs text-slate-400 py-6 px-4">© <span class="ano"></span> Partner Sistemas Modulares. Todos os direitos reservados. Uso restrito e autorizado; é proibida a reprodução total ou parcial sem consentimento.</footer>
+</div>
+
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="card p-6" id="modalCorpo"></div></div>
+<script>
+'use strict';
+/* =====================================================================
+   Partner — Laudo de Ruído Externo (CONAMA 01/1990 · ABNT NBR 10151:2019)
+   © Partner Sistemas Modulares. Todos os direitos reservados.
+   Dados guardados neste navegador (IndexedDB). A camada "BD" isola o armazenamento
+   para, futuramente, ligar a um banco na nuvem (ex.: Firebase) sem mudar as telas.
+   ===================================================================== */
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const dataBR=d=>{if(!d)return '';const [a,m,dd]=String(d).slice(0,10).split('-');return dd?`${dd}/${m}/${a}`:d};
+const hoje=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}; // data local (não UTC)
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return Number.isFinite(n)?n:null};
+const f1=v=>v==null?'—':v.toFixed(1).replace('.',',');
+let toastT;function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',4500)}
+document.querySelectorAll('.ano').forEach(e=>e.textContent=new Date().getFullYear());
+
+/* ---------------- armazenamento ---------------- */
+const BD={
+  _db:null,
+  abrir(){return this._db||(this._db=new Promise((ok,erro)=>{const r=indexedDB.open('partnerLaudoRuido',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>erro(r.error)}))},
+  async ler(k){const db=await this.abrir();return new Promise((ok,erro)=>{const r=db.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>erro(r.error)})},
+  async gravar(k,v){const db=await this.abrir();return new Promise((ok,erro)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok();t.onerror=()=>erro(t.error)})}
+};
+const COLECOES=['usuarios','zonas','empresas','equipamentos','responsaveis','laudos','passkeys'];
+const dados={config:{}};COLECOES.forEach(c=>dados[c]=[]);
+async function carregar(){for(const c of COLECOES)dados[c]=(await BD.ler(c))||[];dados.config=(await BD.ler('config'))||{}}
+async function salvar(...cols){try{for(const c of cols)await BD.gravar(c,dados[c])}catch(e){toast('Não foi possível salvar: '+(e.message||e)+(String(e).includes('Quota')?' (espaço do navegador cheio — reduza as fotos).':''));throw e}}
+
+/* ---------------- senhas (PBKDF2) ---------------- */
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+async function hashSenha(senha,sal){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(senha),'PBKDF2',false,['deriveBits']);return b64(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:Uint8Array.from(atob(sal),c=>c.charCodeAt(0)),iterations:150000},k,256))}
+const novoSal=()=>b64(crypto.getRandomValues(new Uint8Array(16)));
+
+/* ---------------- matriz de acesso ---------------- */
+const MODULOS=[['painel','Painel'],['laudos','Laudos'],['zoneamento','Zoneamento'],['empresas','Empresas'],['cadastros','Cadastros gerais'],['usuarios','Usuários e acessos'],['configuracoes','Configurações']];
+const ACOES=[['acessar','Acessar'],['criar','Criar'],['editar','Editar'],['excluir','Excluir']];
+const PERFIS={admin:'Administrador',master:'Master',usuario:'Usuário'};
+function acessosPadrao(perfil){
+  const m={};MODULOS.forEach(([k])=>m[k]={acessar:true,criar:true,editar:true,excluir:true});
+  if(perfil==='master'){m.configuracoes={acessar:true,criar:false,editar:false,excluir:false}}
+  if(perfil==='usuario'){
+    ['zoneamento','empresas','cadastros'].forEach(k=>m[k]={acessar:true,criar:false,editar:false,excluir:false});
+    m.laudos={acessar:true,criar:true,editar:true,excluir:false};
+    m.usuarios={acessar:false,criar:false,editar:false,excluir:false};m.configuracoes={acessar:false,criar:false,editar:false,excluir:false};
+  }
+  return m;
+}
+let atual=null;
+function pode(mod,acao='acessar'){if(!atual)return false;if(atual.perfil==='admin')return true;return !!atual.acessos?.[mod]?.[acao]&&(acao==='acessar'||!!atual.acessos?.[mod]?.acessar)}
+// quem pode gerenciar quem: admin gerencia todos; master só usuários comuns
+function podeGerenciar(alvoPerfil){if(atual?.perfil==='admin')return true;if(atual?.perfil==='master')return alvoPerfil==='usuario';return false}
+
+/* ---------------- login ---------------- */
+async function prepararLogin(){
+  aplicarLogos();
+  const vazio=!dados.usuarios.length;
+  $('primeiroAcesso').classList.toggle('hidden',!vazio);$('loginNomeBox').classList.toggle('hidden',!vazio);
+  $('btnEntrar').textContent=vazio?'Criar administrador e entrar':'Entrar no sistema';
+  $('loginSenha').autocomplete=vazio?'new-password':'current-password';
+  $('facialLoginBox').classList.toggle('hidden',!(dados.passkeys.length&&await biometriaDisponivel()));
+}
+function erroLogin(t){$('loginErro').textContent=t;$('loginErro').classList.remove('hidden')}
+$('formLogin').addEventListener('submit',async e=>{
+  e.preventDefault();$('loginErro').classList.add('hidden');
+  const login=$('loginUsuario').value.trim().toLowerCase(),senha=$('loginSenha').value;
+  if(!dados.usuarios.length){
+    if(login.length<3)return erroLogin('O usuário precisa ter pelo menos 3 caracteres.');
+    if(senha.length<8)return erroLogin('A senha precisa ter pelo menos 8 caracteres.');
+    const sal=novoSal();
+    const u={id:uid(),login,nome:$('loginNome').value.trim()||login,email:'',perfil:'admin',sal,senha:await hashSenha(senha,sal),acessos:acessosPadrao('admin'),ativo:true,criadoEm:new Date().toISOString()};
+    dados.usuarios.push(u);await salvar('usuarios');return entrar(u);
+  }
+  const u=dados.usuarios.find(x=>x.login===login);
+  if(!u||!(await hashSenha(senha,u.sal)===u.senha))return erroLogin('Usuário ou senha inválidos.');
+  if(!u.ativo)return erroLogin('Este usuário está desativado. Procure o administrador.');
+  entrar(u);
+});
+function entrar(u){
+  atual=u;try{sessionStorage.setItem('lrSessao',u.id)}catch(e){}
+  $('loginSenha').value='';$('telaLogin').classList.add('hidden');$('principal').classList.remove('hidden');
+  $('usuarioNome').textContent=u.nome;$('usuarioPerfil').textContent=PERFIS[u.perfil];
+  montarMenu();abrir(pode('painel')?'painel':(MODULOS.find(([k])=>pode(k))||['perfil'])[0]);
+}
+function sair(){atual=null;try{sessionStorage.removeItem('lrSessao')}catch(e){}$('principal').classList.add('hidden');$('telaLogin').classList.remove('hidden');prepararLogin()}
+$('btnSair').addEventListener('click',()=>{if(confirm('Sair do sistema?'))sair()});
+
+/* ---------------- reconhecimento facial / digital (WebAuthn, verificado neste aparelho) ---------------- */
+const b64u=b=>b64(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const deB64u=t=>{t=String(t).replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(t+'==='.slice((t.length+3)%4)),c=>c.charCodeAt(0))};
+async function biometriaDisponivel(){try{return !!(window.PublicKeyCredential&&isSecureContext&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}}
+function nomeAparelho(){const u=navigator.userAgent;return (/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?'iPad':/iPhone/.test(u)?'iPhone':/Android/.test(u)?(/Mobile/.test(u)?'Celular Android':'Tablet Android'):/Windows/.test(u)?'Computador Windows':/Mac/.test(u)?'Mac':'Aparelho')+(/Edg\//.test(u)?' · Edge':/SamsungBrowser/.test(u)?' · Samsung Internet':/Chrome\//.test(u)?' · Chrome':/Firefox\//.test(u)?' · Firefox':/Safari\//.test(u)?' · Safari':'')}
+const erroBio=e=>e?.name==='NotAllowedError'?'Reconhecimento cancelado ou não confirmado.':e?.name==='InvalidStateError'?'Este aparelho já está cadastrado.':(e?.message||String(e));
+async function ativarBiometria(){
+  const existentes=dados.passkeys.filter(p=>p.userId===atual.id).map(p=>({type:'public-key',id:deB64u(p.id)}));
+  const cred=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{id:location.hostname,name:'Partner Laudo de Ruído'},
+    user:{id:new TextEncoder().encode(atual.id),name:atual.login,displayName:atual.nome},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+    authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'required',requireResidentKey:true,userVerification:'required'},excludeCredentials:existentes,timeout:60000,attestation:'none'}});
+  const r=cred.response;
+  if(typeof r.getPublicKey!=='function'||!r.getPublicKey())throw new Error('Navegador desatualizado: atualize-o para usar o reconhecimento.');
+  dados.passkeys.push({id:cred.id,userId:atual.id,publicKey:b64u(r.getPublicKey()),alg:r.getPublicKeyAlgorithm(),dispositivo:nomeAparelho(),criadoEm:new Date().toISOString(),usadoEm:'',contador:0});
+  await salvar('passkeys');
+}
+function derParaRaw(der){let i=2;if(der[1]&0x80)i+=der[1]&0x7f;const parte=()=>{i++;const n=der[i++];let v=der.slice(i,i+n);i+=n;while(v.length>32&&v[0]===0)v=v.slice(1);const o=new Uint8Array(32);o.set(v,32-v.length);return o};const a=parte(),b=parte(),o=new Uint8Array(64);o.set(a);o.set(b,32);return o}
+async function loginBiometria(){
+  const desafio=crypto.getRandomValues(new Uint8Array(32));
+  const cred=await navigator.credentials.get({publicKey:{challenge:desafio,rpId:location.hostname,userVerification:'required',timeout:60000,allowCredentials:[]}});
+  const pk=dados.passkeys.find(p=>p.id===cred.id);if(!pk)throw new Error('Este reconhecimento não está cadastrado neste aparelho. Entre com usuário e senha e ative em Configurações.');
+  const r=cred.response,cd=JSON.parse(new TextDecoder().decode(r.clientDataJSON)),auth=new Uint8Array(r.authenticatorData);
+  if(cd.type!=='webauthn.get'||cd.challenge!==b64u(desafio)||cd.origin!==location.origin)throw new Error('Resposta do aparelho inválida.');
+  const rpHash=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(location.hostname)));
+  if(!rpHash.every((v,i)=>v===auth[i]))throw new Error('Resposta do aparelho inválida.');
+  if(!(auth[32]&1)||!(auth[32]&4))throw new Error('O aparelho não confirmou o rosto ou a digital.');
+  const assinado=new Uint8Array([...auth,...new Uint8Array(await crypto.subtle.digest('SHA-256',r.clientDataJSON))]);
+  const spki=deB64u(pk.publicKey);let ok;
+  if(pk.alg===-7){const k=await crypto.subtle.importKey('spki',spki,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);ok=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},k,derParaRaw(new Uint8Array(r.signature)),assinado)}
+  else{const k=await crypto.subtle.importKey('spki',spki,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);ok=await crypto.subtle.verify('RSASSA-PKCS1-v1_5',k,r.signature,assinado)}
+  if(!ok)throw new Error('Não foi possível confirmar a assinatura do aparelho.');
+  const u=dados.usuarios.find(x=>x.id===pk.userId);if(!u||!u.ativo)throw new Error('Usuário não encontrado ou desativado.');
+  pk.usadoEm=new Date().toISOString();await salvar('passkeys');return u;
+}
+$('btnFacialLogin').addEventListener('click',async()=>{$('loginErro').classList.add('hidden');try{entrar(await loginBiometria())}catch(e){erroLogin(erroBio(e))}});
+
+/* ---------------- aparência: tema, tela cheia, menu, logos ---------------- */
+document.querySelectorAll('.btnTema').forEach(b=>b.addEventListener('click',()=>{const d=document.documentElement.classList.toggle('dark');try{localStorage.setItem('lrTema',d?'escuro':'claro')}catch(e){}}));
+$('btnTelaCheia').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>toast('Tela cheia não disponível neste navegador.'))});
+$('recolher').addEventListener('click',()=>{const r=document.body.classList.toggle('recolhido');try{localStorage.setItem('lrMenu',r?'1':'0')}catch(e){}});
+try{if(localStorage.getItem('lrMenu')==='1')document.body.classList.add('recolhido')}catch(e){}
+$('menuCelular').addEventListener('click',()=>document.body.classList.add('menu-aberto'));
+$('fundoMenu').addEventListener('click',()=>document.body.classList.remove('menu-aberto'));
+const LOGO_PADRAO='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 70"><text x="0" y="44" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="46" fill="#16a34a">Partner</text><path d="M206 10h22v22M198 18h22v22" fill="none" stroke="#84cc16" stroke-width="6"/><text x="2" y="64" font-family="Arial,Helvetica,sans-serif" font-size="12.5" letter-spacing="3.4" fill="#4ade80">SISTEMAS MODULARES</text></svg>');
+const ICONE_MINI='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><text x="4" y="31" font-family="Arial" font-weight="700" font-size="30" fill="#22c55e">P</text><path d="M26 6h9v9M22 10h9v9" fill="none" stroke="#84cc16" stroke-width="3"/></svg>');
+function aplicarLogos(){const l=dados.config.logoSistema||LOGO_PADRAO;$('logoSistema').src=l;$('logoMini').src=dados.config.logoSistema||ICONE_MINI;$('logoLogin').src=l}
+function reduzirImagem(arquivo,max=1280,tipo='image/jpeg',q=.72){return new Promise((ok,erro)=>{const fr=new FileReader();fr.onload=()=>{const img=new Image();img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);ok(c.toDataURL(tipo,q))};img.onerror=()=>erro(new Error('Imagem inválida.'));img.src=fr.result};fr.onerror=()=>erro(fr.error);fr.readAsDataURL(arquivo)})}
+
+/* ---------------- menu e navegação ---------------- */
+const IC={
+  painel:'<path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/>',
+  laudos:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h3l2-3 2 6 1-3h2"/>',
+  zoneamento:'<path d="M9 3L3 6v15l6-3 6 3 6-3V3l-6 3z"/><path d="M9 3v15M15 6v15"/>',
+  empresas:'<path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 21v-5h6v5M9 10h.01M15 10h.01"/>',
+  cadastros:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',
+  usuarios:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6"/>',
+  configuracoes:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'
+};
+const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
+const TITULOS={painel:'Painel',laudos:'Laudos de Ruído',laudo:'Laudo',zoneamento:'Cadastro de Zoneamento',empresas:'Cadastro de Empresas',cadastros:'Cadastros Gerais',usuarios:'Usuários e Acessos',configuracoes:'Configurações'};
+function montarMenu(){
+  const it=k=>pode(k)?`<button type="button" class="mi" data-tela="${k}" title="${esc(TITULOS[k])}">${svg(k)}<span class="txt">${esc(k==='zoneamento'?'Zoneamento':k==='empresas'?'Empresas':k==='cadastros'?'Cadastros gerais':TITULOS[k])}</span></button>`:'';
+  const cad=['zoneamento','empresas','cadastros'].map(it).join('');
+  $('menu').innerHTML=it('painel')+it('laudos')+(cad?`<div class="rotulo">Cadastros</div><div class="sub">${cad}</div>`:'')+((pode('usuarios')||pode('configuracoes'))?'<div class="rotulo">Sistema</div>':'')+it('usuarios')+it('configuracoes');
+}
+$('menu').addEventListener('click',e=>{const b=e.target.closest('[data-tela]');if(b){abrir(b.dataset.tela);document.body.classList.remove('menu-aberto')}});
+let telaAtual='';
+function abrir(tela,arg){
+  const mod=tela==='laudo'?'laudos':tela;
+  if(!pode(mod))return toast('Você não possui acesso a esta área.');
+  telaAtual=tela;$('tituloTela').textContent=TITULOS[tela]||'';
+  document.querySelectorAll('#menu [data-tela]').forEach(b=>b.classList.toggle('ativo',b.dataset.tela===mod));
+  ({painel:telaPainel,laudos:telaLaudos,laudo:telaLaudo,zoneamento:()=>telaCrud(CRUD.zonas),empresas:()=>telaCrud(CRUD.empresas),cadastros:telaCadastros,usuarios:telaUsuarios,configuracoes:telaConfig})[tela](arg);
+  window.scrollTo(0,0);
+}
+function cabecalho(sobre,titulo,desc,acoes=''){return `<div class="card p-6 flex flex-col md:flex-row md:items-center justify-between gap-4"><div><span class="text-xs font-extrabold text-blue-600 tracking-wider uppercase">${esc(sobre)}</span><h2 class="text-2xl font-extrabold text-slate-900">${esc(titulo)}</h2>${desc?`<p class="text-sm text-slate-500 mt-1">${desc}</p>`:''}</div><div class="flex flex-wrap gap-2">${acoes}</div></div>`}
+
+/* ---------------- tabela NBR 10151:2019 ---------------- */
+// Limites RLAeq (dB) por tipo de área — ABNT NBR 10151:2019 (versão corrigida 2020), citada pela Resolução CONAMA 01/1990.
+const TIPOS_AREA=[
+  ['rural','Áreas de residências rurais',40,35],
+  ['residencial','Área estritamente residencial urbana ou de hospitais ou de escolas',50,45],
+  ['mista_res','Área mista predominantemente residencial',55,50],
+  ['mista_com','Área mista com predominância de atividades comerciais e/ou administrativas',60,55],
+  ['mista_cult','Área mista com predominância de atividades culturais, lazer e turismo',65,55],
+  ['industrial','Área predominantemente industrial',70,60]
+];
+const tipoArea=k=>TIPOS_AREA.find(t=>t[0]===k);
+
+/* ---------------- cadastros genéricos ---------------- */
+const UFS='AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
+const CRUD={
+  zonas:{col:'zonas',mod:'zoneamento',sobre:'Cadastros',titulo:'Zoneamento',singular:'zona',desc:'Zonas e seus limites de ruído. Os limites vêm da ABNT NBR 10151:2019 conforme o tipo de área e podem ser ajustados quando a lei municipal definir outros valores ou horários.',
+    campos:[{k:'nome',l:'Nome da zona',obrig:1,larg:2,ph:'Ex.: ZR-1 — Zona Residencial 1'},{k:'municipio',l:'Município / UF'},{k:'tipoArea',l:'Tipo de área (NBR 10151)',tipo:'select',obrig:1,larg:2,op:TIPOS_AREA.map(t=>[t[0],t[1]])},
+      {k:'limiteDiurno',l:'Limite diurno RLAeq (dB)',tipo:'number',obrig:1},{k:'limiteNoturno',l:'Limite noturno RLAeq (dB)',tipo:'number',obrig:1},
+      {k:'inicioDiurno',l:'Início do período diurno',tipo:'time',pad:'07:00'},{k:'inicioNoturno',l:'Início do período noturno',tipo:'time',pad:'22:00'},
+      {k:'referencia',l:'Referência legal',larg:2,ph:'Ex.: NBR 10151:2019; Lei Municipal nº ...'},{k:'obs',l:'Observações',tipo:'textarea',larg:2}],
+    colunas:[['nome','Zona'],[x=>tipoArea(x.tipoArea)?.[1]||'—','Tipo de área'],[x=>`${x.limiteDiurno} / ${x.limiteNoturno} dB`,'Diurno / noturno'],['municipio','Município']]},
+  empresas:{col:'empresas',mod:'empresas',sobre:'Cadastros',titulo:'Empresas',singular:'empresa',desc:'Empresas avaliadas (contratantes dos laudos).',
+    campos:[{k:'razao',l:'Razão social',obrig:1,larg:2},{k:'fantasia',l:'Nome fantasia'},{k:'cnpj',l:'CNPJ / CPF'},{k:'atividade',l:'Atividade / fonte sonora',larg:2,ph:'Ex.: indústria metalúrgica; casa de eventos'},
+      {k:'endereco',l:'Endereço',larg:2},{k:'bairro',l:'Bairro'},{k:'cidade',l:'Cidade'},{k:'uf',l:'UF',tipo:'select',op:UFS.map(u=>[u,u])},{k:'cep',l:'CEP'},
+      {k:'zonaId',l:'Zoneamento',tipo:'select',ref:'zonas'},{k:'contato',l:'Contato'},{k:'telefone',l:'Telefone'},{k:'email',l:'E-mail'}],
+    colunas:[['razao','Razão social'],['cnpj','CNPJ'],[x=>[x.cidade,x.uf].filter(Boolean).join('/'),'Cidade'],[x=>dados.zonas.find(z=>z.id===x.zonaId)?.nome||'—','Zoneamento']]},
+  equipamentos:{col:'equipamentos',mod:'cadastros',sobre:'Cadastros gerais',titulo:'Equipamentos',singular:'equipamento',desc:'Sonômetros, calibradores e demais instrumentos, com os certificados de calibração.',
+    campos:[{k:'tipo',l:'Tipo',tipo:'select',obrig:1,op:[['sonometro','Sonômetro / medidor de nível sonoro'],['calibrador','Calibrador acústico'],['meteorologico','Estação / termo-higro-anemômetro'],['outro','Outro']]},
+      {k:'fabricante',l:'Fabricante'},{k:'modelo',l:'Modelo',obrig:1},{k:'serie',l:'Nº de série',obrig:1},{k:'classe',l:'Classe / tipo (ex.: Classe 1)'},
+      {k:'certificado',l:'Nº do certificado de calibração'},{k:'laboratorio',l:'Laboratório (RBC/Inmetro)'},{k:'dataCalibracao',l:'Data da calibração',tipo:'date'},{k:'validade',l:'Validade da calibração',tipo:'date'}],
+    colunas:[[x=>({sonometro:'Sonômetro',calibrador:'Calibrador',meteorologico:'Meteorológico',outro:'Outro'})[x.tipo],'Tipo'],[x=>[x.fabricante,x.modelo].filter(Boolean).join(' '),'Modelo'],['serie','Série'],[x=>validadeTxt(x.validade),'Calibração válida até']]},
+  responsaveis:{col:'responsaveis',mod:'cadastros',sobre:'Cadastros gerais',titulo:'Responsáveis técnicos',singular:'responsável técnico',desc:'Profissionais que assinam os laudos.',
+    campos:[{k:'nome',l:'Nome',obrig:1,larg:2},{k:'formacao',l:'Formação / título'},{k:'registro',l:'Registro profissional (CREA, CRQ...)'},{k:'art',l:'Nº da ART / RRT padrão'},{k:'email',l:'E-mail'},{k:'telefone',l:'Telefone'}],
+    colunas:[['nome','Nome'],['formacao','Formação'],['registro','Registro']]}
+};
+function validadeTxt(v){if(!v)return '—';const venc=v<hoje();return `${dataBR(v)}${venc?' <span class="selo s-nao">vencida</span>':''}`}
+function telaCrud(def,alvo=$('conteudo'),comCabecalho=true){
+  const lista=dados[def.col];
+  const busca=alvo.querySelector?.('#busca_'+def.col)?.value||'';
+  const filtro=lista.filter(x=>!busca||JSON.stringify(x).toLowerCase().includes(busca.toLowerCase()));
+  alvo.innerHTML=(comCabecalho?cabecalho(def.sobre,def.titulo,def.desc,pode(def.mod,'criar')?`<button type="button" class="btn btn-p" data-novo="${def.col}">＋ Nova ${esc(def.singular)}</button>`:''):(pode(def.mod,'criar')?`<div class="flex justify-end"><button type="button" class="btn btn-p" data-novo="${def.col}">＋ Novo ${esc(def.singular)}</button></div>`:''))+
+  `<div class="card overflow-hidden"><div class="p-4 border-b border-slate-200"><input id="busca_${def.col}" class="inp md:max-w-sm" placeholder="Buscar..." value="${esc(busca)}"></div><div class="overflow-x-auto"><table class="t"><thead><tr>${def.colunas.map(c=>`<th>${esc(c[1])}</th>`).join('')}<th class="text-right">Ações</th></tr></thead><tbody>${
+    filtro.length?filtro.map(x=>`<tr>${def.colunas.map(([c])=>`<td>${typeof c==='function'?c(x):esc(x[c]||'—')}</td>`).join('')}<td class="text-right whitespace-nowrap">${pode(def.mod,'editar')?`<button type="button" class="btn btn-s !py-1.5 !px-3 text-xs" data-editar="${def.col}" data-id="${x.id}">Editar</button>`:''} ${pode(def.mod,'excluir')?`<button type="button" class="btn btn-d !py-1.5 !px-3 text-xs" data-excluir="${def.col}" data-id="${x.id}">Excluir</button>`:''}</td></tr>`).join('')
+    :`<tr><td colspan="${def.colunas.length+1}" class="text-center text-slate-500 py-10">Nenhum registro${busca?' encontrado':' cadastrado ainda'}.</td></tr>`}</tbody></table></div></div>`;
+  const b=alvo.querySelector('#busca_'+def.col);b?.addEventListener('input',()=>{const p=b.selectionStart;telaCrud(def,alvo,comCabecalho);const n=alvo.querySelector('#busca_'+def.col);n.focus();n.setSelectionRange(p,p)});
+}
+function campoHtml(c,v){
+  const id='f_'+c.k,o=c.obrig?' required':'';
+  let input;
+  if(c.tipo==='select'){const ops=c.ref?dados[c.ref].map(r=>[r.id,r.nome||r.razao||r.modelo]):c.op;input=`<select id="${id}" class="inp"${o}><option value="">Selecione...</option>${ops.map(([k,t])=>`<option value="${esc(k)}"${String(v??'')===String(k)?' selected':''}>${esc(t)}</option>`).join('')}</select>`}
+  else if(c.tipo==='textarea')input=`<textarea id="${id}" class="inp" rows="3"${o}>${esc(v??'')}</textarea>`;
+  else input=`<input id="${id}" class="inp" type="${c.tipo||'text'}"${c.tipo==='number'?' step="0.1"':''} value="${esc(v??c.pad??'')}" placeholder="${esc(c.ph||'')}"${o}>`;
+  return `<div class="${c.larg===2?'md:col-span-2':''}"><label class="lbl" for="${id}">${esc(c.l)}${c.obrig?' *':''}</label>${input}</div>`;
+}
+function abrirModal(html){$('modalCorpo').innerHTML=html;$('modal').classList.remove('hidden')}
+function fecharModal(){$('modal').classList.add('hidden');$('modalCorpo').innerHTML=''}
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.closest('[data-fechar]'))fecharModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').classList.contains('hidden'))fecharModal()});
+function formCrud(def,id){
+  const x=id?dados[def.col].find(r=>r.id===id):{};
+  abrirModal(`<form id="formCrud" class="space-y-5"><div class="flex justify-between items-start"><h3 class="text-xl font-extrabold text-slate-900">${id?'Editar':'Novo cadastro'} — ${esc(def.titulo)}</h3><button type="button" data-fechar class="text-2xl text-slate-400" aria-label="Fechar">×</button></div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">${def.campos.map(c=>campoHtml(c,x[c.k])).join('')}</div>
+    <div class="flex justify-end gap-2"><button type="button" class="btn btn-s" data-fechar>Cancelar</button><button class="btn btn-p">Salvar</button></div></form>`);
+  if(def.col==='zonas')$('f_tipoArea').addEventListener('change',e=>{const t=tipoArea(e.target.value);if(t){$('f_limiteDiurno').value=t[2];$('f_limiteNoturno').value=t[3];if(!$('f_referencia').value)$('f_referencia').value='ABNT NBR 10151:2019 (Tabela de limites RLAeq)'}});
+  if(def.col==='zonas'&&!id&&!$('f_tipoArea').value){$('f_referencia').value='ABNT NBR 10151:2019 (Tabela de limites RLAeq)'}
+  $('formCrud').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const r={...x,id:x.id||uid(),atualizadoEm:new Date().toISOString(),atualizadoPor:atual.nome};
+    def.campos.forEach(c=>{let v=$('f_'+c.k).value.trim();if(c.tipo==='number')v=num(v);r[c.k]=v});
+    if(def.col==='zonas'&&(r.limiteDiurno==null||r.limiteNoturno==null))return toast('Informe os limites diurno e noturno.');
+    const i=dados[def.col].findIndex(q=>q.id===r.id);if(i>=0)dados[def.col][i]=r;else dados[def.col].push(r);
+    await salvar(def.col);fecharModal();toast('Cadastro salvo.');abrir(telaAtual);
+  });
+}
+function emUso(col,id){if(col==='zonas')return dados.empresas.some(e=>e.zonaId===id)||dados.laudos.some(l=>l.zonaId===id);if(col==='empresas')return dados.laudos.some(l=>l.empresaId===id);if(col==='equipamentos')return dados.laudos.some(l=>l.sonometroId===id||l.calibradorId===id);if(col==='responsaveis')return dados.laudos.some(l=>l.responsavelId===id);return false}
+document.addEventListener('click',async e=>{
+  let b=e.target.closest('[data-novo]');if(b){const def=Object.values(CRUD).find(d=>d.col===b.dataset.novo);if(pode(def.mod,'criar'))formCrud(def);return}
+  b=e.target.closest('[data-editar]');if(b){const def=Object.values(CRUD).find(d=>d.col===b.dataset.editar);if(pode(def.mod,'editar'))formCrud(def,b.dataset.id);return}
+  b=e.target.closest('[data-excluir]');if(b){const def=Object.values(CRUD).find(d=>d.col===b.dataset.excluir);if(!pode(def.mod,'excluir'))return;
+    if(emUso(def.col,b.dataset.id))return toast('Este cadastro está sendo usado em laudos ou empresas e não pode ser excluído.');
+    if(!confirm('Excluir este cadastro?'))return;dados[def.col]=dados[def.col].filter(r=>r.id!==b.dataset.id);await salvar(def.col);toast('Cadastro excluído.');abrir(telaAtual);return}
+});
+let abaCadastro='equipamentos';
+function telaCadastros(){
+  $('conteudo').innerHTML=cabecalho('Cadastros','Cadastros gerais','Equipamentos de medição e responsáveis técnicos usados nos laudos.')+
+  `<div class="flex gap-2">${[['equipamentos','Equipamentos'],['responsaveis','Responsáveis técnicos']].map(([k,t])=>`<button type="button" class="btn ${abaCadastro===k?'btn-p':'btn-s'}" data-aba="${k}">${t}</button>`).join('')}</div><div id="abaCad" class="space-y-4"></div>`;
+  telaCrud(CRUD[abaCadastro],$('abaCad'),false);
+  $('conteudo').querySelectorAll('[data-aba]').forEach(b=>b.addEventListener('click',()=>{abaCadastro=b.dataset.aba;telaCadastros()}));
+}
+
+/* ---------------- cálculo NBR 10151:2019 ---------------- */
+const arred=v=>Math.floor(v+0.5); // arredonda só na comparação; 0,5 sobe
+function limitePonto(p,zona){if(!zona)return null;return p.periodo==='noturno'?num(zona.limiteNoturno):num(zona.limiteDiurno)}
+// Avalia um ponto: compara o nível total (com ajustes, no método detalhado) com o limite; se ultrapassar e houver som residual,
+// calcula o som específico (subtração logarítmica) conforme a diferença entre total e residual.
+function avaliarPonto(p,zona,metodo){
+  const lim=limitePonto(p,zona),lt=num(p.ltot),lres=num(p.lres),lmax=num(p.lafmax);
+  const r={limite:lim,ltot:lt,lres,lesp:null,k:0,lr:null,situacao:'incompleto',nota:''};
+  if(lim==null||lt==null){r.nota='Informe o nível medido e a zona do laudo.';return r}
+  const ki=metodo==='detalhado'&&p.impulsivo?5:0,kt=metodo==='detalhado'&&p.tonal?5:0;r.k=ki+kt;
+  r.lr=lt+r.k;
+  if(arred(r.lr)<=lim){r.situacao='atende';r.nota='Nível total dentro do limite.';return r}
+  if(lres==null){r.situacao='nao';r.nota='Nível total acima do limite (som residual não medido).';return r}
+  const d=lt-lres;
+  if(d<3){r.situacao='inconclusivo';r.nota='Diferença entre som total e residual menor que 3 dB: não é possível atribuir o resultado à fonte.';return r}
+  r.lesp=d>15?lt:10*Math.log10(Math.pow(10,lt/10)-Math.pow(10,lres/10));
+  r.lr=r.lesp+r.k;
+  r.situacao=arred(r.lr)<=lim?'atende':'nao';
+  r.nota=(d>15?'Diferença maior que 15 dB: som específico igual ao total. ':'Som específico calculado por subtração logarítmica do residual. ')+(r.situacao==='atende'?'Dentro do limite.':'Acima do limite.');
+  return r;
+}
+const SITUACAO={atende:['Atende','s-ok'],nao:['Não atende','s-nao'],inconclusivo:['Inconclusivo','s-inc'],incompleto:['Incompleto','s-nd']};
+const seloSit=s=>`<span class="selo ${SITUACAO[s][1]}">${SITUACAO[s][0]}</span>`;
+function situacaoLaudo(l){const z=dados.zonas.find(x=>x.id===l.zonaId);const s=(l.pontos||[]).map(p=>avaliarPonto(p,z,l.metodo).situacao);
+  if(!s.length||s.includes('incompleto'))return 'incompleto';if(s.includes('nao'))return 'nao';if(s.includes('inconclusivo'))return 'inconclusivo';return 'atende'}
+function conclusaoAuto(l){
+  const z=dados.zonas.find(x=>x.id===l.zonaId),emp=dados.empresas.find(e=>e.id===l.empresaId),s=situacaoLaudo(l);
+  const n=(l.pontos||[]).length,ac=(l.pontos||[]).filter(p=>avaliarPonto(p,z,l.metodo).situacao==='nao').map(p=>p.nome);
+  const base=`Foram avaliados ${n} ponto(s) de medição no entorno de ${emp?.razao||'empresa avaliada'}, localizada em zona classificada como "${z?.nome||'—'}" (${tipoArea(z?.tipoArea)?.[1]||'tipo de área não definido'}), com limites RLAeq de ${z?.limiteDiurno??'—'} dB no período diurno e ${z?.limiteNoturno??'—'} dB no período noturno, conforme a ABNT NBR 10151:2019, referenciada pela Resolução CONAMA nº 01/1990.`;
+  if(s==='atende')return base+' Todos os pontos avaliados apresentaram níveis dentro dos limites estabelecidos; portanto, o ruído emitido ATENDE aos limites aplicáveis.';
+  if(s==='nao')return base+` Os pontos ${ac.join(', ')} apresentaram níveis acima do limite; portanto, o ruído emitido NÃO ATENDE aos limites aplicáveis nesses pontos, recomendando-se a adoção de medidas de controle acústico e nova avaliação.`;
+  if(s==='inconclusivo')return base+' Em ao menos um ponto a diferença entre o som total e o residual foi inferior a 3 dB, não sendo possível atribuir à fonte a responsabilidade pelos níveis medidos; o resultado é INCONCLUSIVO nesse(s) ponto(s).';
+  return base+' Há pontos com dados incompletos.';
+}
+
+/* ---------------- painel ---------------- */
+function telaPainel(){
+  const ls=dados.laudos,cont=s=>ls.filter(l=>situacaoLaudo(l)===s).length;
+  const venc=dados.equipamentos.filter(e=>e.validade&&e.validade<hoje());
+  const card=(t,v,c)=>`<div class="card p-5"><div class="text-xs font-extrabold uppercase tracking-wider ${c}">${t}</div><div class="text-3xl font-extrabold text-slate-900 mt-2">${v}</div></div>`;
+  $('conteudo').innerHTML=cabecalho('Visão geral','Painel','Resumo dos laudos de ruído externo e dos cadastros.',pode('laudos','criar')?'<button type="button" class="btn btn-p" id="pnNovo">＋ Novo laudo</button>':'')+
+  `<div class="grid grid-cols-2 md:grid-cols-5 gap-4">${card('Laudos',ls.length,'text-slate-500')}${card('Atende',cont('atende'),'text-emerald-600')}${card('Não atende',cont('nao'),'text-rose-600')}${card('Inconclusivo',cont('inconclusivo'),'text-amber-600')}${card('Incompletos',cont('incompleto'),'text-slate-500')}</div>
+  ${venc.length?`<div class="card p-4 border-l-4 !border-l-rose-500 text-sm"><b class="text-rose-700">Atenção:</b> ${venc.length} equipamento(s) com calibração vencida: ${venc.map(e=>esc(e.modelo+' (série '+e.serie+')')).join(', ')}.</div>`:''}
+  <div class="grid md:grid-cols-3 gap-4">${card('Empresas',dados.empresas.length,'text-blue-600')}${card('Zonas',dados.zonas.length,'text-blue-600')}${card('Equipamentos',dados.equipamentos.length,'text-blue-600')}</div>
+  <div class="card overflow-hidden"><div class="p-5 font-bold text-slate-900">Laudos recentes</div>${tabelaLaudos(ls.slice().sort((a,b)=>String(b.atualizadoEm).localeCompare(String(a.atualizadoEm))).slice(0,8))}</div>`;
+  $('pnNovo')?.addEventListener('click',()=>abrir('laudo'));
+}
+
+/* ---------------- laudos: lista ---------------- */
+function tabelaLaudos(ls){
+  return `<div class="overflow-x-auto"><table class="t"><thead><tr><th>Número</th><th>Empresa</th><th>Zona</th><th>Data</th><th>Pontos</th><th>Situação</th><th class="text-right">Ações</th></tr></thead><tbody>${
+    ls.length?ls.map(l=>`<tr><td class="font-mono font-bold">${esc(l.numero)}</td><td>${esc(dados.empresas.find(e=>e.id===l.empresaId)?.razao||'—')}</td><td>${esc(dados.zonas.find(z=>z.id===l.zonaId)?.nome||'—')}</td><td>${dataBR(l.dataMedicao)}</td><td>${(l.pontos||[]).length}</td><td>${seloSit(situacaoLaudo(l))}</td>
+      <td class="text-right whitespace-nowrap"><button type="button" class="btn btn-s !py-1.5 !px-3 text-xs" data-relatorio="${l.id}">Relatório</button> ${pode('laudos','editar')?`<button type="button" class="btn btn-s !py-1.5 !px-3 text-xs" data-laudo="${l.id}">Editar</button>`:''} ${pode('laudos','excluir')?`<button type="button" class="btn btn-d !py-1.5 !px-3 text-xs" data-excluir-laudo="${l.id}">Excluir</button>`:''}</td></tr>`).join('')
+    :'<tr><td colspan="7" class="text-center text-slate-500 py-10">Nenhum laudo ainda.</td></tr>'}</tbody></table></div>`;
+}
+function telaLaudos(){
+  $('conteudo').innerHTML=cabecalho('Avaliação acústica','Laudos de ruído externo','Medições em áreas habitadas conforme ABNT NBR 10151:2019 e Resolução CONAMA nº 01/1990.',pode('laudos','criar')?'<button type="button" class="btn btn-p" id="lsNovo">＋ Novo laudo</button>':'')+
+  `<div class="card overflow-hidden">${tabelaLaudos(dados.laudos.slice().sort((a,b)=>String(b.numero).localeCompare(String(a.numero))))}</div>`;
+  $('lsNovo')?.addEventListener('click',()=>abrir('laudo'));
+}
+document.addEventListener('click',async e=>{
+  let b=e.target.closest('[data-laudo]');if(b){abrir('laudo',b.dataset.laudo);return}
+  b=e.target.closest('[data-relatorio]');if(b){relatorio(dados.laudos.find(l=>l.id===b.dataset.relatorio));return}
+  b=e.target.closest('[data-excluir-laudo]');if(b){if(!pode('laudos','excluir')||!confirm('Excluir este laudo? Esta ação não pode ser desfeita.'))return;dados.laudos=dados.laudos.filter(l=>l.id!==b.dataset.excluirLaudo);await salvar('laudos');toast('Laudo excluído.');abrir(telaAtual);return}
+});
+function proximoNumero(){const ano=new Date().getFullYear(),n=dados.laudos.filter(l=>String(l.numero).startsWith('LR-'+ano)).map(l=>parseInt(String(l.numero).split('-')[2])||0);return `LR-${ano}-${String((n.length?Math.max(...n):0)+1).padStart(4,'0')}`}
+
+/* ---------------- laudo: editor ---------------- */
+let L=null; // laudo em edição
+const opc=(lista,sel,rot)=>'<option value="">Selecione...</option>'+lista.map(x=>`<option value="${x.id}"${x.id===sel?' selected':''}>${esc(rot(x))}</option>`).join('');
+function telaLaudo(id,rascunho){
+  const base=id?dados.laudos.find(l=>l.id===id):null;
+  if(!base&&!pode('laudos','criar'))return toast('Sem permissão para criar laudos.');
+  L=rascunho||(base?JSON.parse(JSON.stringify(base)):{id:uid(),numero:proximoNumero(),dataMedicao:hoje(),dataEmissao:hoje(),metodo:'detalhado',objetivo:'Avaliar os níveis de pressão sonora emitidos pela atividade no seu entorno, comparando-os com os limites estabelecidos para a zona, visando o conforto da comunidade.',pontos:[],fotosGerais:[]});
+  const sono=dados.equipamentos.filter(e=>e.tipo==='sonometro'),cal=dados.equipamentos.filter(e=>e.tipo==='calibrador');
+  $('conteudo').innerHTML=cabecalho('Laudo de ruído externo',base?'Laudo '+L.numero:'Novo laudo','Preencha os dados, os pontos de medição e gere o relatório.',
+    `<button type="button" class="btn btn-s" id="ldVoltar">← Voltar</button>${base?'<button type="button" class="btn btn-s" id="ldRelatorio">Relatório</button>':''}<button type="button" class="btn btn-p" id="ldSalvar">Salvar laudo</button>`)+
+  `<form id="formLaudo" class="space-y-6" onsubmit="return false">
+   <div class="card p-6 space-y-4"><h3 class="font-bold text-slate-900">1. Identificação</h3><div class="grid md:grid-cols-4 gap-4">
+    <div><label class="lbl" for="l_numero">Número</label><input id="l_numero" class="inp" value="${esc(L.numero)}"></div>
+    <div><label class="lbl" for="l_dataMedicao">Data da medição</label><input id="l_dataMedicao" type="date" class="inp" value="${esc(L.dataMedicao||'')}"></div>
+    <div><label class="lbl" for="l_dataEmissao">Data de emissão</label><input id="l_dataEmissao" type="date" class="inp" value="${esc(L.dataEmissao||'')}"></div>
+    <div><label class="lbl" for="l_metodo">Método de avaliação</label><select id="l_metodo" class="inp"><option value="detalhado"${L.metodo==='detalhado'?' selected':''}>Detalhado (com ajustes tonal/impulsivo)</option><option value="simplificado"${L.metodo==='simplificado'?' selected':''}>Simplificado</option></select></div>
+    <div class="md:col-span-2"><label class="lbl" for="l_empresaId">Empresa avaliada *</label><select id="l_empresaId" class="inp">${opc(dados.empresas,L.empresaId,e=>e.razao)}</select></div>
+    <div class="md:col-span-2"><label class="lbl" for="l_zonaId">Zoneamento *</label><select id="l_zonaId" class="inp">${opc(dados.zonas,L.zonaId,z=>`${z.nome} — ${z.limiteDiurno}/${z.limiteNoturno} dB`)}</select></div>
+    <div class="md:col-span-4"><label class="lbl" for="l_objetivo">Objetivo</label><textarea id="l_objetivo" class="inp" rows="2">${esc(L.objetivo||'')}</textarea></div>
+    <div class="md:col-span-4"><label class="lbl" for="l_fontes">Descrição das fontes sonoras e funcionamento durante as medições</label><textarea id="l_fontes" class="inp" rows="2">${esc(L.fontes||'')}</textarea></div>
+   </div>${!dados.empresas.length||!dados.zonas.length?'<p class="text-xs text-amber-700">Cadastre antes a empresa e o zoneamento em Cadastros.</p>':''}</div>
+
+   <div class="card p-6 space-y-4"><h3 class="font-bold text-slate-900">2. Instrumentação e responsável técnico</h3><div class="grid md:grid-cols-3 gap-4">
+    <div><label class="lbl" for="l_sonometroId">Sonômetro</label><select id="l_sonometroId" class="inp">${opc(sono,L.sonometroId,e=>`${e.fabricante||''} ${e.modelo} — série ${e.serie}`)}</select></div>
+    <div><label class="lbl" for="l_calibradorId">Calibrador acústico</label><select id="l_calibradorId" class="inp">${opc(cal,L.calibradorId,e=>`${e.fabricante||''} ${e.modelo} — série ${e.serie}`)}</select></div>
+    <div><label class="lbl" for="l_responsavelId">Responsável técnico</label><select id="l_responsavelId" class="inp">${opc(dados.responsaveis,L.responsavelId,r=>r.nome)}</select></div>
+    <div><label class="lbl" for="l_calibAntes">Verificação antes das medições (dB)</label><input id="l_calibAntes" class="inp" inputmode="decimal" value="${esc(L.calibAntes??'')}" placeholder="Ex.: 94,0"></div>
+    <div><label class="lbl" for="l_calibDepois">Verificação depois das medições (dB)</label><input id="l_calibDepois" class="inp" inputmode="decimal" value="${esc(L.calibDepois??'')}" placeholder="Ex.: 94,1"></div>
+    <div><label class="lbl" for="l_art">Nº da ART / RRT</label><input id="l_art" class="inp" value="${esc(L.art||'')}"></div>
+   </div><p id="avisoCalib" class="text-xs"></p><p id="avisoValidade" class="text-xs text-rose-700"></p></div>
+
+   <div class="card p-6 space-y-4"><h3 class="font-bold text-slate-900">3. Condições ambientais</h3><div class="grid md:grid-cols-4 gap-4">
+    <div><label class="lbl" for="l_temperatura">Temperatura (°C)</label><input id="l_temperatura" class="inp" inputmode="decimal" value="${esc(L.temperatura??'')}"></div>
+    <div><label class="lbl" for="l_umidade">Umidade relativa (%)</label><input id="l_umidade" class="inp" inputmode="decimal" value="${esc(L.umidade??'')}"></div>
+    <div><label class="lbl" for="l_vento">Velocidade do vento (m/s)</label><input id="l_vento" class="inp" inputmode="decimal" value="${esc(L.vento??'')}"></div>
+    <div><label class="lbl" for="l_tempo">Condição do tempo</label><input id="l_tempo" class="inp" value="${esc(L.tempo||'')}" placeholder="Ex.: céu claro, sem chuva"></div>
+   </div><p id="avisoVento" class="text-xs text-amber-700"></p></div>
+
+   <div class="card p-6 space-y-4"><div class="flex flex-wrap justify-between items-center gap-2"><h3 class="font-bold text-slate-900">4. Pontos de medição e resultados</h3><button type="button" class="btn btn-s" id="ldAddPonto">＋ Adicionar ponto</button></div>
+    <p class="text-xs text-slate-500">Microfone a 1,2–1,5 m do piso e a pelo menos 2 m de superfícies refletoras (ou 1 m da fachada). Informe o LAeq do som total e, quando houver, do som residual (fonte desligada). No método detalhado, marque se o som é tonal ou impulsivo (+5 dB cada).</p>
+    <div id="pontos" class="space-y-4"></div></div>
+
+   <div class="card p-6 space-y-4"><h3 class="font-bold text-slate-900">5. Croqui / localização e fotos</h3>
+    <div class="grid md:grid-cols-2 gap-6"><div><label class="lbl" for="l_croqui">Croqui ou imagem de localização dos pontos</label><input id="l_croqui" type="file" accept="image/*" class="text-sm">
+      <div class="mt-3">${L.croqui?`<img src="${L.croqui}" alt="Croqui" class="max-h-64 rounded-lg border border-slate-200"><button type="button" class="btn btn-d !py-1 !px-2 text-xs mt-2" id="ldTiraCroqui">Remover croqui</button>`:''}</div></div>
+     <div><label class="lbl" for="l_fotosGerais">Fotos gerais (fonte, entorno)</label><input id="l_fotosGerais" type="file" accept="image/*" multiple class="text-sm"><div class="fotos flex flex-wrap gap-2 mt-3">${(L.fotosGerais||[]).map((f,i)=>`<div class="relative"><img src="${f}" alt="Foto ${i+1}"><button type="button" class="absolute top-1 right-1 bg-white/90 rounded px-1 text-rose-700 text-xs font-bold" data-tira-foto-geral="${i}">×</button></div>`).join('')}</div></div></div></div>
+
+   <div class="card p-6 space-y-3"><div class="flex flex-wrap justify-between items-center gap-2"><h3 class="font-bold text-slate-900">6. Conclusão</h3><span id="sitGeral"></span></div>
+    <label class="inline-flex items-center gap-2 text-sm"><input type="checkbox" id="l_conclusaoManual"${L.conclusaoManual?' checked':''}> Escrever a conclusão manualmente</label>
+    <textarea id="l_conclusao" class="inp" rows="5">${esc(L.conclusaoManual?L.conclusao||'':'')}</textarea>
+    <label class="lbl mt-2" for="l_obs">Observações / recomendações</label><textarea id="l_obs" class="inp" rows="3">${esc(L.obs||'')}</textarea></div>
+  </form>`;
+  if(!L.pontos.length)L.pontos.push(novoPonto());
+  renderPontos();atualizarAvisos();
+  const campos=['numero','dataMedicao','dataEmissao','metodo','empresaId','zonaId','objetivo','fontes','sonometroId','calibradorId','responsavelId','calibAntes','calibDepois','art','temperatura','umidade','vento','tempo','obs','conclusao'];
+  campos.forEach(k=>$('l_'+k).addEventListener('input',()=>{L[k]=$('l_'+k).value;if(['zonaId','metodo'].includes(k))renderPontos();atualizarAvisos()}));
+  $('l_empresaId').addEventListener('change',()=>{const emp=dados.empresas.find(e=>e.id===L.empresaId);if(emp?.zonaId&&!L.zonaId){L.zonaId=emp.zonaId;$('l_zonaId').value=emp.zonaId;renderPontos()}atualizarAvisos()});
+  $('l_responsavelId').addEventListener('change',()=>{const rt=dados.responsaveis.find(r=>r.id===L.responsavelId);if(rt?.art&&!L.art){L.art=rt.art;$('l_art').value=rt.art}});
+  $('l_conclusaoManual').addEventListener('change',e=>{L.conclusaoManual=e.target.checked;if(L.conclusaoManual&&!$('l_conclusao').value)$('l_conclusao').value=L.conclusao=conclusaoAuto(L);atualizarAvisos()});
+  $('ldAddPonto').addEventListener('click',()=>{L.pontos.push(novoPonto());renderPontos();atualizarAvisos()});
+  $('l_croqui').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;L.croqui=await reduzirImagem(f,1600);telaLaudoReabrir()});
+  $('ldTiraCroqui')?.addEventListener('click',()=>{L.croqui='';telaLaudoReabrir()});
+  $('l_fotosGerais').addEventListener('change',async e=>{for(const f of e.target.files)L.fotosGerais.push(await reduzirImagem(f,1280));telaLaudoReabrir()});
+  $('ldVoltar').addEventListener('click',()=>{if(confirm('Sair sem salvar as alterações não salvas?'))abrir('laudos')});
+  $('ldSalvar').addEventListener('click',salvarLaudo);
+  $('ldRelatorio')?.addEventListener('click',()=>relatorio(L));
+}
+function telaLaudoReabrir(){const y=scrollY;telaLaudo(dados.laudos.some(l=>l.id===L.id)?L.id:null,L);scrollTo(0,y)}
+function novoPonto(){return {id:uid(),nome:'P'+((L?.pontos?.length||0)+1),descricao:'',periodo:'diurno',data:L?.dataMedicao||hoje(),hora:'',integracao:'',altura:'1,2',distancia:'',ltot:'',lres:'',lafmax:'',tonal:false,impulsivo:false,coord:'',fotos:[]}}
+function renderPontos(){
+  const z=dados.zonas.find(x=>x.id===L.zonaId);
+  $('pontos').innerHTML=L.pontos.map((p,i)=>{const r=avaliarPonto(p,z,L.metodo);return `<div class="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50" data-ponto="${i}">
+    <div class="flex flex-wrap items-center justify-between gap-2"><div class="font-bold text-slate-900">Ponto ${i+1}</div><div class="flex items-center gap-2">${seloSit(r.situacao)}<button type="button" class="btn btn-d !py-1 !px-2 text-xs" data-tira-ponto="${i}">Remover</button></div></div>
+    <div class="grid md:grid-cols-6 gap-3">
+     ${[['nome','Identificação',''],['descricao','Localização / descrição','md:col-span-3'],['coord','Coordenadas (opcional)','md:col-span-2']].map(([k,t,c])=>`<div class="${c}"><label class="lbl">${t}</label><input class="inp" data-k="${k}" value="${esc(p[k]||'')}"></div>`).join('')}
+     <div><label class="lbl">Período</label><select class="inp" data-k="periodo"><option value="diurno"${p.periodo==='diurno'?' selected':''}>Diurno</option><option value="noturno"${p.periodo==='noturno'?' selected':''}>Noturno</option></select></div>
+     <div><label class="lbl">Data</label><input type="date" class="inp" data-k="data" value="${esc(p.data||'')}"></div>
+     <div><label class="lbl">Hora início</label><input type="time" class="inp" data-k="hora" value="${esc(p.hora||'')}"></div>
+     <div><label class="lbl">Integração (min)</label><input class="inp" inputmode="decimal" data-k="integracao" value="${esc(p.integracao||'')}"></div>
+     <div><label class="lbl">Altura (m)</label><input class="inp" inputmode="decimal" data-k="altura" value="${esc(p.altura||'')}"></div>
+     <div><label class="lbl">Dist. refletor (m)</label><input class="inp" inputmode="decimal" data-k="distancia" value="${esc(p.distancia||'')}"></div>
+     <div><label class="lbl">LAeq total (dB) *</label><input class="inp font-bold" inputmode="decimal" data-k="ltot" value="${esc(p.ltot||'')}"></div>
+     <div><label class="lbl">LAeq residual (dB)</label><input class="inp" inputmode="decimal" data-k="lres" value="${esc(p.lres||'')}"></div>
+     <div><label class="lbl">LAFmax (dB)</label><input class="inp" inputmode="decimal" data-k="lafmax" value="${esc(p.lafmax||'')}"></div>
+     <div class="md:col-span-3 flex flex-wrap items-end gap-4 pb-2 text-sm ${L.metodo==='detalhado'?'':'opacity-40'}"><label class="inline-flex items-center gap-2"><input type="checkbox" data-k="tonal"${p.tonal?' checked':''}${L.metodo==='detalhado'?'':' disabled'}> Som tonal (+5 dB)</label><label class="inline-flex items-center gap-2"><input type="checkbox" data-k="impulsivo"${p.impulsivo?' checked':''}${L.metodo==='detalhado'?'':' disabled'}> Som impulsivo (+5 dB)</label></div>
+    </div>
+    <div class="text-xs text-slate-600 bg-white border border-slate-200 rounded-lg p-3">Limite: <b>${r.limite??'—'} dB</b> · Total: <b>${f1(r.ltot)}</b>${r.lres!=null?` · Residual: <b>${f1(r.lres)}</b>`:''}${r.lesp!=null?` · Específico: <b>${f1(r.lesp)}</b>`:''}${r.k?` · Ajustes K: <b>+${r.k}</b>`:''} · Nível de avaliação L<sub>R</sub>: <b>${f1(r.lr)}</b> → ${seloSit(r.situacao)}<div class="mt-1">${esc(r.nota)}</div>${num(p.lafmax)!=null&&num(p.ltot)!=null&&num(p.lafmax)-num(p.ltot)>=6&&!p.impulsivo&&L.metodo==='detalhado'?'<div class="mt-1 text-amber-700">LAFmax − LAeq ≥ 6 dB: verifique se o som é impulsivo.</div>':''}</div>
+    <div><label class="lbl">Fotos do ponto</label><input type="file" accept="image/*" multiple class="text-sm" data-fotos-ponto="${i}"><div class="fotos flex flex-wrap gap-2 mt-2">${(p.fotos||[]).map((f,j)=>`<div class="relative"><img src="${f}" alt="Foto ${j+1} do ponto ${esc(p.nome)}"><button type="button" class="absolute top-1 right-1 bg-white/90 rounded px-1 text-rose-700 text-xs font-bold" data-tira-foto="${i}:${j}">×</button></div>`).join('')}</div></div>
+  </div>`}).join('');
+}
+function atualizarAvisos(){
+  if(!$('formLaudo'))return;
+  const a=num(L.calibAntes),d=num(L.calibDepois),av=$('avisoCalib');
+  if(a!=null&&d!=null){const dif=Math.abs(a-d);av.className='text-xs '+(dif>0.5?'text-rose-700 font-bold':'text-emerald-700');av.textContent=dif>0.5?`Diferença entre as verificações de ${f1(dif)} dB (maior que 0,5 dB): as medições devem ser descartadas e refeitas.`:`Diferença entre as verificações: ${f1(dif)} dB (até 0,5 dB).`}else av.textContent='';
+  const ref=L.dataMedicao||hoje(),venc=[L.sonometroId,L.calibradorId].map(id=>dados.equipamentos.find(e=>e.id===id)).filter(e=>e?.validade&&e.validade<ref);
+  $('avisoValidade').textContent=venc.length?'Calibração vencida na data da medição: '+venc.map(e=>e.modelo+' (série '+e.serie+')').join(', ')+'.':'';
+  const v=num(L.vento);$('avisoVento').textContent=v!=null&&v>5?'Vento acima de 5 m/s pode interferir na medição; registre o uso de protetor de vento e avalie a validade.':'';
+  const s=situacaoLaudo(L);$('sitGeral').innerHTML='Situação: '+seloSit(s);
+  if(!L.conclusaoManual){L.conclusao=conclusaoAuto(L);$('l_conclusao').value=L.conclusao;$('l_conclusao').readOnly=true}else $('l_conclusao').readOnly=false;
+}
+document.addEventListener('input',e=>{const box=e.target.closest('[data-ponto]');if(!box||!L)return;const i=+box.dataset.ponto,k=e.target.dataset.k;if(!k)return;
+  L.pontos[i][k]=e.target.type==='checkbox'?e.target.checked:e.target.value;
+  if(['ltot','lres','lafmax','periodo','tonal','impulsivo'].includes(k)){const foco=document.activeElement===e.target,p=e.target.selectionStart;renderPontos();if(foco){const n=$('pontos').querySelector(`[data-ponto="${i}"] [data-k="${k}"]`);n?.focus();try{n?.setSelectionRange(p,p)}catch(_){}}}
+  atualizarAvisos()});
+document.addEventListener('change',async e=>{const fp=e.target.dataset?.fotosPonto;if(fp!=null&&L){for(const f of e.target.files)L.pontos[+fp].fotos.push(await reduzirImagem(f,1280));renderPontos()}
+  if(e.target.closest('[data-ponto]')&&e.target.type==='checkbox'){/* tratado no input */}});
+document.addEventListener('click',e=>{
+  let b=e.target.closest('[data-tira-ponto]');if(b&&L){if(L.pontos.length===1)return toast('O laudo precisa de pelo menos um ponto.');if(confirm('Remover este ponto?')){L.pontos.splice(+b.dataset.tiraPonto,1);renderPontos();atualizarAvisos()}return}
+  b=e.target.closest('[data-tira-foto]');if(b&&L){const [i,j]=b.dataset.tiraFoto.split(':').map(Number);L.pontos[i].fotos.splice(j,1);renderPontos();return}
+  b=e.target.closest('[data-tira-foto-geral]');if(b&&L){L.fotosGerais.splice(+b.dataset.tiraFotoGeral,1);telaLaudoReabrir();return}
+});
+async function salvarLaudo(){
+  if(!L.empresaId||!L.zonaId)return toast('Selecione a empresa e o zoneamento.');
+  if(!String(L.numero||'').trim())return toast('Informe o número do laudo.');
+  if(dados.laudos.some(l=>l.numero===L.numero&&l.id!==L.id))return toast('Já existe um laudo com este número.');
+  const novo=!dados.laudos.some(l=>l.id===L.id);
+  if(novo&&!pode('laudos','criar')||!novo&&!pode('laudos','editar'))return toast('Sem permissão.');
+  L.atualizadoEm=new Date().toISOString();L.atualizadoPor=atual.nome;if(!L.conclusaoManual)L.conclusao=conclusaoAuto(L);
+  const i=dados.laudos.findIndex(l=>l.id===L.id),copia=JSON.parse(JSON.stringify(L));if(i>=0)dados.laudos[i]=copia;else dados.laudos.push(copia);
+  await salvar('laudos');toast('Laudo salvo.');abrir('laudo',L.id);
+}
+
+/* ---------------- relatório ---------------- */
+function relatorio(l){
+  if(!l)return;
+  const z=dados.zonas.find(x=>x.id===l.zonaId),emp=dados.empresas.find(e=>e.id===l.empresaId)||{},rt=dados.responsaveis.find(r=>r.id===l.responsavelId)||{};
+  const eq=id=>dados.equipamentos.find(e=>e.id===id);const son=eq(l.sonometroId),cal=eq(l.calibradorId);
+  const logo=dados.config.logoRelatorio||dados.config.logoSistema||LOGO_PADRAO;
+  const linhaEq=(t,e)=>e?`<tr><td>${t}</td><td>${esc([e.fabricante,e.modelo].filter(Boolean).join(' '))}</td><td>${esc(e.serie)}</td><td>${esc(e.classe||'—')}</td><td>${esc(e.certificado||'—')}${e.laboratorio?' — '+esc(e.laboratorio):''}</td><td>${dataBR(e.validade)||'—'}</td></tr>`:'';
+  const pts=(l.pontos||[]).map(p=>({p,r:avaliarPonto(p,z,l.metodo)}));
+  const sit=situacaoLaudo(l);
+  const fotos=[...(l.fotosGerais||[]).map((f,i)=>[f,'Foto geral '+(i+1)]),...pts.flatMap(({p})=>(p.fotos||[]).map((f,j)=>[f,`Ponto ${p.nome} — foto ${j+1}`]))];
+  const html=`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Laudo ${esc(l.numero)}</title><style>
+  @page{size:A4;margin:16mm 15mm 18mm}*{box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  body{font:10.5pt/1.45 Arial,Helvetica,sans-serif;color:#111827;margin:0}
+  .cab{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1e3a5f;padding-bottom:8px;margin-bottom:14px}
+  .cab img{max-height:56px;max-width:200px;object-fit:contain}.cab .i{text-align:right;font-size:9pt;color:#475569}.cab .i b{display:block;font-size:12pt;color:#1e3a5f}
+  h1{font-size:14pt;text-align:center;text-transform:uppercase;letter-spacing:.05em;margin:6px 0 2px}.sub{text-align:center;color:#475569;font-size:9pt;margin-bottom:12px}
+  h2{font-size:10.5pt;text-transform:uppercase;color:#1e3a5f;border-bottom:1px solid #cbd5e1;padding-bottom:3px;margin:16px 0 8px}
+  table{width:100%;border-collapse:collapse;font-size:9pt;margin:4px 0}th,td{border:1px solid #cbd5e1;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2f7}
+  .kv td:first-child{width:28%;background:#f8fafc;font-weight:bold}p{margin:4px 0;text-align:justify}
+  .ok{color:#047857;font-weight:bold}.nao{color:#be123c;font-weight:bold}.inc{color:#b45309;font-weight:bold}
+  .fotos{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fotos figure{margin:0;break-inside:avoid}.fotos img{width:100%;height:170px;object-fit:cover;border:1px solid #cbd5e1}.fotos figcaption{font-size:8pt;color:#475569}
+  .ass{margin-top:40px;text-align:center;break-inside:avoid}.ass div{border-top:1px solid #111;width:60%;margin:0 auto;padding-top:4px}
+  .rod{margin-top:24px;font-size:8pt;color:#64748b;text-align:center}
+  </style></head><body>
+  <div class="cab"><img src="${logo}" alt="Logomarca"><div class="i">Laudo de Ruído Externo<b>Nº ${esc(l.numero)}</b>Emitido em ${dataBR(l.dataEmissao)}</div></div>
+  <h1>Laudo técnico de avaliação de ruído ambiental</h1><div class="sub">Conforme Resolução CONAMA nº 01/1990 e ABNT NBR 10151:2019</div>
+  <h2>1. Identificação</h2><table class="kv"><tr><td>Empresa avaliada</td><td>${esc(emp.razao||'—')}${emp.cnpj?' — CNPJ/CPF '+esc(emp.cnpj):''}</td></tr><tr><td>Endereço</td><td>${esc([emp.endereco,emp.bairro,[emp.cidade,emp.uf].filter(Boolean).join('/'),emp.cep].filter(Boolean).join(', ')||'—')}</td></tr>
+   <tr><td>Atividade / fonte</td><td>${esc(emp.atividade||'—')}</td></tr><tr><td>Zoneamento</td><td>${esc(z?.nome||'—')} — ${esc(tipoArea(z?.tipoArea)?.[1]||'—')}</td></tr>
+   <tr><td>Limites aplicáveis (RLAeq)</td><td>Diurno: ${z?.limiteDiurno??'—'} dB (a partir das ${esc(z?.inicioDiurno||'07:00')}) · Noturno: ${z?.limiteNoturno??'—'} dB (a partir das ${esc(z?.inicioNoturno||'22:00')})${z?.referencia?'<br>Referência: '+esc(z.referencia):''}</td></tr>
+   <tr><td>Data da medição</td><td>${dataBR(l.dataMedicao)}</td></tr><tr><td>Responsável técnico</td><td>${esc(rt.nome||'—')}${rt.registro?' — '+esc(rt.registro):''}${l.art?' — ART/RRT nº '+esc(l.art):''}</td></tr></table>
+  <h2>2. Objetivo</h2><p>${esc(l.objetivo||'—')}</p>
+  <h2>3. Referências normativas</h2><p>Resolução CONAMA nº 01, de 8 de março de 1990, que dispõe sobre critérios e padrões de emissão de ruídos; ABNT NBR 10151:2019 — Acústica — Medição e avaliação de níveis de pressão sonora em áreas habitadas — Aplicação de uso geral.${z?.referencia&&!/10151/.test(z.referencia)?' '+esc(z.referencia)+'.':''}</p>
+  <h2>4. Instrumentação</h2><table><tr><th>Equipamento</th><th>Modelo</th><th>Série</th><th>Classe</th><th>Certificado de calibração</th><th>Validade</th></tr>${linhaEq('Sonômetro',son)}${linhaEq('Calibrador',cal)}${!son&&!cal?'<tr><td colspan="6">Não informado.</td></tr>':''}</table>
+   <p>Verificação do sonômetro com o calibrador: antes ${l.calibAntes?esc(l.calibAntes)+' dB':'—'}; depois ${l.calibDepois?esc(l.calibDepois)+' dB':'—'}.</p>
+  <h2>5. Metodologia</h2><p>Medições do nível de pressão sonora equivalente contínuo ponderado em A (LAeq,T), com o microfone posicionado entre 1,2 m e 1,5 m do piso e a pelo menos 2 m de superfícies refletoras, ou a 1 m da fachada. Método de avaliação ${l.metodo==='detalhado'?'detalhado: o nível de avaliação L<sub>R</sub> considera os ajustes para som tonal (K<sub>T</sub> = 5 dB) e impulsivo (K<sub>I</sub> = 5 dB) quando identificados':'simplificado: comparação direta do LAeq,T com o limite'}. Quando o nível total ultrapassa o limite, o som residual é considerado: diferença menor que 3 dB torna o resultado inconclusivo; entre 3 dB e 15 dB, o som específico é obtido por subtração logarítmica; acima de 15 dB, o som específico é igual ao total. Os valores são arredondados ao inteiro apenas na comparação com o limite.</p>
+   ${l.fontes?`<p><b>Fontes sonoras e funcionamento:</b> ${esc(l.fontes)}</p>`:''}
+  <h2>6. Condições ambientais</h2><p>Temperatura: ${l.temperatura?esc(l.temperatura)+' °C':'—'} · Umidade relativa: ${l.umidade?esc(l.umidade)+' %':'—'} · Vento: ${l.vento?esc(l.vento)+' m/s':'—'} · Tempo: ${esc(l.tempo||'—')}</p>
+  ${l.croqui?`<h2>7. Localização dos pontos</h2><img src="${l.croqui}" alt="Croqui" style="max-width:100%;max-height:340px;border:1px solid #cbd5e1">`:''}
+  <h2>${l.croqui?8:7}. Resultados</h2><table><tr><th>Ponto</th><th>Localização</th><th>Período</th><th>Data/hora</th><th>LAeq total</th><th>LAeq residual</th><th>Específico</th><th>K</th><th>L<sub>R</sub></th><th>Limite</th><th>Situação</th></tr>
+   ${pts.map(({p,r})=>`<tr><td>${esc(p.nome)}</td><td>${esc(p.descricao||'—')}${p.coord?'<br><small>'+esc(p.coord)+'</small>':''}</td><td>${p.periodo==='noturno'?'Noturno':'Diurno'}</td><td>${dataBR(p.data)} ${esc(p.hora||'')}${p.integracao?'<br><small>'+esc(p.integracao)+' min</small>':''}</td><td>${f1(r.ltot)}</td><td>${f1(r.lres)}</td><td>${f1(r.lesp)}</td><td>${r.k?'+'+r.k:'0'}</td><td><b>${f1(r.lr)}</b></td><td>${r.limite??'—'}</td><td class="${r.situacao==='atende'?'ok':r.situacao==='nao'?'nao':'inc'}">${SITUACAO[r.situacao][0]}</td></tr>`).join('')}</table>
+   <p style="font-size:8.5pt;color:#475569">Valores em dB(A). ${pts.map(({p,r})=>`<b>${esc(p.nome)}:</b> ${esc(r.nota)}`).join(' ')}</p>
+  <h2>${l.croqui?9:8}. Conclusão</h2><p>${esc(l.conclusao||conclusaoAuto(l))}</p><p><b>Situação geral:</b> <span class="${sit==='atende'?'ok':sit==='nao'?'nao':'inc'}">${SITUACAO[sit][0]}</span></p>${l.obs?`<p><b>Observações e recomendações:</b> ${esc(l.obs)}</p>`:''}
+  ${fotos.length?`<h2>${l.croqui?10:9}. Registro fotográfico</h2><div class="fotos">${fotos.map(([f,t])=>`<figure><img src="${f}" alt="${esc(t)}"><figcaption>${esc(t)}</figcaption></figure>`).join('')}</div>`:''}
+  <div class="ass"><div>${esc(rt.nome||'Responsável técnico')}<br>${esc([rt.formacao,rt.registro].filter(Boolean).join(' — '))}${l.art?'<br>ART/RRT nº '+esc(l.art):''}</div></div>
+  <div class="rod">Documento gerado pelo sistema Partner — Laudo de Ruído Externo. © ${new Date().getFullYear()} Partner Sistemas Modulares. Todos os direitos reservados.</div>
+  </body></html>`;
+  const w=window.open('','_blank');if(!w)return toast('Permita a abertura de janelas para ver o relatório.');
+  w.document.write(html);w.document.close();
+  Promise.all([...w.document.images].map(i=>i.complete?1:new Promise(ok=>{i.onload=i.onerror=ok;setTimeout(ok,3000)}))).then(()=>{w.focus();w.print()});
+}
+
+/* ---------------- usuários e matriz de acesso ---------------- */
+function telaUsuarios(){
+  const lista=dados.usuarios.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  $('conteudo').innerHTML=cabecalho('Sistema','Usuários e acessos','O <b>Administrador</b> acessa tudo e altera o acesso de todos. O <b>Master</b> altera somente os usuários de nível <b>Usuário</b>.',pode('usuarios','criar')?'<button type="button" class="btn btn-p" id="usNovo">＋ Novo usuário</button>':'')+
+  `<div class="card overflow-x-auto"><table class="t"><thead><tr><th>Nome</th><th>Usuário</th><th>Perfil</th><th>Situação</th><th>Reconhecimento</th><th class="text-right">Ações</th></tr></thead><tbody>${lista.map(u=>`<tr><td class="font-semibold">${esc(u.nome)}${u.id===atual.id?' <span class="selo s-nd">você</span>':''}</td><td>${esc(u.login)}</td><td>${PERFIS[u.perfil]}</td><td>${u.ativo?'<span class="selo s-ok">Ativo</span>':'<span class="selo s-nao">Inativo</span>'}</td><td>${dados.passkeys.filter(p=>p.userId===u.id).length} aparelho(s)</td>
+   <td class="text-right whitespace-nowrap">${podeGerenciar(u.perfil)&&pode('usuarios','editar')?`<button type="button" class="btn btn-s !py-1.5 !px-3 text-xs" data-usuario="${u.id}">Editar acessos</button>`:''} ${podeGerenciar(u.perfil)&&pode('usuarios','excluir')&&u.id!==atual.id?`<button type="button" class="btn btn-d !py-1.5 !px-3 text-xs" data-excluir-usuario="${u.id}">Excluir</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+  $('usNovo')?.addEventListener('click',()=>formUsuario());
+}
+function formUsuario(id){
+  const u=id?dados.usuarios.find(x=>x.id===id):{perfil:'usuario',ativo:true,acessos:acessosPadrao('usuario')};
+  const perfis=atual.perfil==='admin'?['admin','master','usuario']:['usuario'];
+  const ac=u.acessos||acessosPadrao(u.perfil);
+  abrirModal(`<form id="formUsuario" class="space-y-5"><div class="flex justify-between"><h3 class="text-xl font-extrabold text-slate-900">${id?'Editar usuário':'Novo usuário'}</h3><button type="button" data-fechar class="text-2xl text-slate-400" aria-label="Fechar">×</button></div>
+   <div class="grid md:grid-cols-2 gap-4">
+    <div><label class="lbl" for="u_nome">Nome *</label><input id="u_nome" class="inp" value="${esc(u.nome||'')}" required></div>
+    <div><label class="lbl" for="u_login">Usuário (login) *</label><input id="u_login" class="inp" value="${esc(u.login||'')}" required autocomplete="off"></div>
+    <div><label class="lbl" for="u_email">E-mail</label><input id="u_email" type="email" class="inp" value="${esc(u.email||'')}"></div>
+    <div><label class="lbl" for="u_perfil">Perfil</label><select id="u_perfil" class="inp"${id===atual.id?' disabled':''}>${perfis.map(p=>`<option value="${p}"${u.perfil===p?' selected':''}>${PERFIS[p]}</option>`).join('')}</select></div>
+    <div><label class="lbl" for="u_senha">${id?'Nova senha (deixe em branco para manter)':'Senha *'}</label><input id="u_senha" type="password" class="inp" autocomplete="new-password" ${id?'':'required'} minlength="8"></div>
+    <div class="flex items-end"><label class="inline-flex items-center gap-2 text-sm pb-3"><input type="checkbox" id="u_ativo"${u.ativo?' checked':''}${id===atual.id?' disabled':''}> Usuário ativo</label></div>
+   </div>
+   <div><div class="lbl">Matriz de acesso</div><div class="overflow-x-auto border border-slate-200 rounded-xl"><table class="t" id="matriz"><thead><tr><th>Módulo</th>${ACOES.map(([,t])=>`<th class="text-center">${t}</th>`).join('')}</tr></thead><tbody>
+    ${MODULOS.map(([k,t])=>`<tr><td>${t}</td>${ACOES.map(([a])=>`<td class="text-center"><input type="checkbox" data-m="${k}" data-a="${a}"${ac[k]?.[a]?' checked':''} aria-label="${t}: ${a}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <p class="text-xs text-slate-500 mt-2" id="notaMatriz"></p></div>
+   <div class="flex justify-between gap-2"><button type="button" class="btn btn-s" id="u_padrao">Restaurar padrão do perfil</button><div class="flex gap-2"><button type="button" class="btn btn-s" data-fechar>Cancelar</button><button class="btn btn-p">Salvar</button></div></div></form>`);
+  const travar=()=>{const p=$('u_perfil').value,adm=p==='admin';$('matriz').querySelectorAll('input').forEach(c=>{c.disabled=adm;if(adm)c.checked=true});$('notaMatriz').textContent=adm?'O Administrador tem acesso total, sempre.':p==='master'?'Master: pode gerenciar apenas usuários de nível Usuário.':''};
+  const aplicarPadrao=()=>{const m=acessosPadrao($('u_perfil').value);$('matriz').querySelectorAll('input').forEach(c=>c.checked=!!m[c.dataset.m][c.dataset.a])};
+  $('u_perfil').addEventListener('change',()=>{aplicarPadrao();travar()});$('u_padrao').addEventListener('click',()=>{aplicarPadrao();travar()});travar();
+  $('formUsuario').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const login=$('u_login').value.trim().toLowerCase(),senha=$('u_senha').value,perfil=id===atual.id?u.perfil:$('u_perfil').value;
+    if(!podeGerenciar(perfil)||(id&&!podeGerenciar(u.perfil)))return toast('Você não pode gerenciar este perfil.');
+    if(dados.usuarios.some(x=>x.login===login&&x.id!==id))return toast('Já existe um usuário com este login.');
+    if(senha&&senha.length<8)return toast('A senha precisa ter pelo menos 8 caracteres.');
+    const acessos={};MODULOS.forEach(([k])=>acessos[k]={});$('matriz').querySelectorAll('input').forEach(c=>acessos[c.dataset.m][c.dataset.a]=perfil==='admin'||c.checked);
+    const r={...u,id:u.id||uid(),nome:$('u_nome').value.trim(),login,email:$('u_email').value.trim(),perfil,acessos,ativo:id===atual.id?true:$('u_ativo').checked,atualizadoEm:new Date().toISOString()};
+    if(senha){r.sal=novoSal();r.senha=await hashSenha(senha,r.sal)}
+    if(id&&u.perfil==='admin'&&perfil!=='admin'&&dados.usuarios.filter(x=>x.perfil==='admin'&&x.ativo).length<=1)return toast('É preciso manter pelo menos um Administrador ativo.');
+    const i=dados.usuarios.findIndex(x=>x.id===r.id);if(i>=0)dados.usuarios[i]=r;else dados.usuarios.push(r);
+    await salvar('usuarios');if(r.id===atual.id){atual=r;$('usuarioNome').textContent=r.nome;montarMenu()}
+    fecharModal();toast('Usuário salvo.');telaUsuarios();
+  });
+}
+document.addEventListener('click',async e=>{
+  let b=e.target.closest('[data-usuario]');if(b){formUsuario(b.dataset.usuario);return}
+  b=e.target.closest('[data-excluir-usuario]');if(b){const u=dados.usuarios.find(x=>x.id===b.dataset.excluirUsuario);if(!u||!podeGerenciar(u.perfil))return;
+    if(u.perfil==='admin'&&dados.usuarios.filter(x=>x.perfil==='admin').length<=1)return toast('Não é possível excluir o único Administrador.');
+    if(!confirm(`Excluir o usuário ${u.nome}?`))return;dados.usuarios=dados.usuarios.filter(x=>x.id!==u.id);dados.passkeys=dados.passkeys.filter(p=>p.userId!==u.id);await salvar('usuarios','passkeys');toast('Usuário excluído.');telaUsuarios()}
+});
+
+/* ---------------- configurações ---------------- */
+function telaConfig(){
+  const ed=pode('configuracoes','editar');
+  const meus=dados.passkeys.filter(p=>p.userId===atual.id);
+  const bloco=(chave,titulo,desc)=>`<div class="border border-slate-200 rounded-xl p-5 bg-slate-50 space-y-3"><h3 class="font-bold text-slate-900">${titulo}</h3><p class="text-xs text-slate-500">${desc}</p>
+   <div class="bg-white border border-slate-200 rounded-lg p-3 flex items-center justify-center" style="min-height:90px;background:${chave==='logoSistema'?'#000':'#fff'}"><img src="${dados.config[chave]||LOGO_PADRAO}" alt="Prévia" class="max-h-16 max-w-full object-contain"></div>
+   ${ed?`<div class="flex flex-wrap gap-3 items-center"><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-logo="${chave}" class="text-sm"><button type="button" class="btn btn-s !py-1.5 text-xs" data-tira-logo="${chave}">Restaurar padrão</button></div>`:'<p class="text-xs text-slate-500">Somente quem tem permissão de editar as configurações pode trocar.</p>'}</div>`;
+  $('conteudo').innerHTML=cabecalho('Sistema','Configurações','Aparência do sistema e acesso por reconhecimento facial ou digital.')+
+  `<div class="card p-6 grid md:grid-cols-2 gap-6">${bloco('logoSistema','Logomarca do sistema','Aparece no canto superior esquerdo, no topo do menu lateral, e na tela de acesso. Prefira imagem clara ou com fundo transparente (o fundo do menu é escuro).')}${bloco('logoRelatorio','Logomarca dos relatórios','Aparece no cabeçalho dos laudos impressos e em PDF. Se não houver, usa a logomarca do sistema.')}</div>
+  <div class="card p-6 space-y-4"><h3 class="font-bold text-slate-900">Reconhecimento facial ou digital</h3>
+   <p class="text-sm text-slate-600">Entre sem digitar a senha, usando o próprio aparelho: <b>Windows Hello</b> no computador, <b>Face ID</b> no iPhone e iPad, ou a <b>digital</b> no Android (na maioria dos Androids o rosto não é aceito para isso). A imagem do rosto e a digital não saem do aparelho. O cadastro vale para este aparelho e este navegador.</p>
+   <div id="bioAviso" class="text-sm"></div>
+   <button type="button" class="btn btn-p" id="bioAtivar">Ativar neste aparelho</button>
+   <div class="border border-slate-200 rounded-xl divide-y divide-slate-100 text-sm">${meus.length?meus.map(p=>`<div class="p-3 flex justify-between items-center gap-3"><div><b>${esc(p.dispositivo)}</b><div class="text-xs text-slate-500">Cadastrado em ${new Date(p.criadoEm).toLocaleString('pt-BR')}${p.usadoEm?' · último acesso '+new Date(p.usadoEm).toLocaleString('pt-BR'):''}</div></div><button type="button" class="btn btn-d !py-1 !px-2 text-xs" data-tira-bio="${esc(p.id)}">Remover</button></div>`).join(''):'<div class="p-3 text-slate-500">Nenhum aparelho cadastrado.</div>'}</div>
+  </div>
+  <div class="card p-6 space-y-3"><h3 class="font-bold text-slate-900">Minha senha</h3><div class="grid md:grid-cols-3 gap-4"><input type="password" id="cfgSenhaAtual" class="inp" placeholder="Senha atual" autocomplete="current-password"><input type="password" id="cfgSenhaNova" class="inp" placeholder="Nova senha (mín. 8)" autocomplete="new-password"><button type="button" class="btn btn-s" id="cfgTrocarSenha">Alterar senha</button></div></div>
+  <div class="card p-6 space-y-3"><h3 class="font-bold text-slate-900">Cópia de segurança</h3><p class="text-xs text-slate-500">Os dados ficam guardados neste navegador. Baixe uma cópia regularmente e use-a para levar os dados para outro computador.</p>
+   <div class="flex flex-wrap gap-2">${atual.perfil==='admin'?'<button type="button" class="btn btn-s" id="cfgExportar">Baixar cópia (.json)</button><label class="btn btn-s cursor-pointer">Restaurar cópia<input type="file" accept="application/json" id="cfgImportar" class="hidden"></label>':'<span class="text-xs text-slate-500">Disponível para o Administrador.</span>'}</div></div>`;
+  biometriaDisponivel().then(ok=>{if(!ok){$('bioAtivar').disabled=true;$('bioAviso').innerHTML='<span class="text-amber-700">Este aparelho ou navegador não oferece reconhecimento biométrico (ou a página não está em endereço seguro https).</span>'}});
+  $('bioAtivar').addEventListener('click',async()=>{const b=$('bioAtivar');b.disabled=true;$('bioAviso').innerHTML='<span class="text-slate-600">Siga as instruções do aparelho...</span>';try{await ativarBiometria();toast('Pronto! Na próxima vez use "Entrar com reconhecimento facial ou digital".');telaConfig()}catch(e){$('bioAviso').innerHTML=`<span class="text-rose-700">${esc(erroBio(e))}</span>`;b.disabled=false}});
+  $('cfgTrocarSenha').addEventListener('click',async()=>{const a=$('cfgSenhaAtual').value,n=$('cfgSenhaNova').value;if(await hashSenha(a,atual.sal)!==atual.senha)return toast('Senha atual incorreta.');if(n.length<8)return toast('A nova senha precisa ter pelo menos 8 caracteres.');atual.sal=novoSal();atual.senha=await hashSenha(n,atual.sal);await salvar('usuarios');$('cfgSenhaAtual').value=$('cfgSenhaNova').value='';toast('Senha alterada.')});
+  $('cfgExportar')?.addEventListener('click',()=>{const blob=new Blob([JSON.stringify({sistema:'partner-laudo-ruido',versao:1,geradoEm:new Date().toISOString(),dados})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`laudo-ruido-copia-${hoje()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
+  $('cfgImportar')?.addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(j.sistema!=='partner-laudo-ruido'||!j.dados?.usuarios?.length)throw new Error('Arquivo não é uma cópia deste sistema.');if(!confirm('Substituir TODOS os dados deste navegador pelos da cópia?'))return;Object.assign(dados,j.dados);await salvar(...COLECOES,'config');toast('Cópia restaurada. Entre novamente.');sair()}catch(err){toast(err.message)}});
+}
+async function salvarConfig(){await BD.gravar('config',dados.config)}
+document.addEventListener('change',async e=>{const k=e.target.dataset?.logo;if(!k||!pode('configuracoes','editar'))return;const f=e.target.files[0];if(!f)return;
+  try{dados.config[k]=f.type==='image/svg+xml'?await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(f)}):await reduzirImagem(f,600,'image/png');await salvarConfig();aplicarLogos();toast('Logomarca atualizada.');telaConfig()}catch(err){toast(err.message)}});
+document.addEventListener('click',async e=>{
+  let b=e.target.closest('[data-tira-logo]');if(b){delete dados.config[b.dataset.tiraLogo];await salvarConfig();aplicarLogos();telaConfig();return}
+  b=e.target.closest('[data-tira-bio]');if(b){if(!confirm('Remover este aparelho? Nele, o acesso volta a ser só por usuário e senha.'))return;dados.passkeys=dados.passkeys.filter(p=>p.id!==b.dataset.tiraBio);await salvar('passkeys');telaConfig()}
+});
+
+/* ---------------- início ---------------- */
+(async()=>{
+  try{await carregar()}catch(e){document.body.innerHTML='<p style="padding:24px;font-family:sans-serif">Este navegador bloqueou o armazenamento local (IndexedDB). Desative o modo anônimo e tente de novo.</p>';return}
+  let sid='';try{sid=sessionStorage.getItem('lrSessao')||''}catch(e){}
+  const u=sid&&dados.usuarios.find(x=>x.id===sid&&x.ativo);
+  if(u)entrar(u);else prepararLogin();
+})();
+</script>
+</body>
+</html>
