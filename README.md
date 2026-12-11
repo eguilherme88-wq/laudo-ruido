@@ -28,3 +28,13 @@ Sistema web para elaboração de laudos de ruído ambiental externo, conforme a 
 Por enquanto, os dados ficam no navegador de cada aparelho (IndexedDB). Use **Configurações → Cópia de segurança** para guardar os dados ou levá-los a outro aparelho. A camada `BD` do código isola o armazenamento, para facilitar a ligação futura a um banco na nuvem (por exemplo, Firebase).
 
 O reconhecimento facial exige um endereço seguro (https), como o GitHub Pages.
+
+## Instalar como aplicativo
+O sistema é um aplicativo web (PWA). Para instalar, use o botão **Instalar aplicativo** na tela de acesso ou no topo:
+- **Windows, Linux e macOS (Chrome ou Edge) e Android:** o próprio navegador mostra o instalador.
+- **iPhone e iPad (Safari):** toque em Compartilhar e depois em **Adicionar à Tela de Início**.
+- **Safari no Mac:** menu Arquivo → **Adicionar ao Dock**.
+
+Depois de instalado, o botão some.
+
+O app é isolado dos outros apps do mesmo endereço (Contratos, Área de Trabalho): tem ID próprio (`?app=partner-laudo-ruido`), service worker restrito à pasta `/laudo-ruido/` e cache com prefixo `partner-laudo-ruido-`.
