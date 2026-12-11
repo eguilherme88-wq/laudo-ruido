@@ -74,6 +74,7 @@
   html.dark #logoLogin{filter:brightness(0) invert(1)}
   /* tela de acesso: fundo branco inteiro (escuro no tema escuro), cobrindo o menu */
   #telaLogin{background:#fff}html.dark #telaLogin{background:#020617}
+  html.dark .aviso,html.dark .tile{background:rgba(148,163,184,.10)!important}
   @media print{body *{visibility:hidden}}
 </style>
 </head>
@@ -417,16 +418,77 @@ function conclusaoAuto(l){
 }
 
 /* ---------------- painel ---------------- */
+const PICT={
+  laudo:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 14h1.5l1.5-3 2 6 1-3h1"/>',
+  ok:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>',
+  nao:'<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+  inc:'<path d="M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+  pend:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  empresa:'<path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 21v-5h6v5M9 10h.01M15 10h.01M9 13h.01M15 13h.01"/>',
+  zona:'<path d="M9 3L3 6v15l6-3 6 3 6-3V3l-6 3z"/><path d="M9 3v15M15 6v15"/>',
+  sonometro:'<rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="7" r="2.5"/><path d="M10 13h4M10 16h4"/>',
+  rt:'<circle cx="12" cy="7" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/><path d="M15 14l2 2 3-3"/>',
+  ondas:'<path d="M2 12h2M6 8v8M10 5v14M14 8v8M18 10v4M22 12h-2"/>',
+  alerta:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>'
+};
+const pict=(k,cor,tam=24)=>`<svg viewBox="0 0 24 24" width="${tam}" height="${tam}" fill="none" stroke="${cor}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PICT[k]}</svg>`;
 function telaPainel(){
-  const ls=dados.laudos,cont=s=>ls.filter(l=>situacaoLaudo(l)===s).length;
-  const venc=dados.equipamentos.filter(e=>e.validade&&e.validade<hoje());
-  const card=(t,v,c)=>`<div class="card p-5"><div class="text-xs font-extrabold uppercase tracking-wider ${c}">${t}</div><div class="text-3xl font-extrabold text-slate-900 mt-2">${v}</div></div>`;
-  $('conteudo').innerHTML=cabecalho('Visão geral','Painel','Resumo dos laudos de ruído externo e dos cadastros.',pode('laudos','criar')?'<button type="button" class="btn btn-p" id="pnNovo">＋ Novo laudo</button>':'')+
-  `<div class="grid grid-cols-2 md:grid-cols-5 gap-4">${card('Laudos',ls.length,'text-slate-500')}${card('Atende',cont('atende'),'text-emerald-600')}${card('Não atende',cont('nao'),'text-rose-600')}${card('Inconclusivo',cont('inconclusivo'),'text-amber-600')}${card('Incompletos',cont('incompleto'),'text-slate-500')}</div>
-  ${venc.length?`<div class="card p-4 border-l-4 !border-l-rose-500 text-sm"><b class="text-rose-700">Atenção:</b> ${venc.length} equipamento(s) com calibração vencida: ${venc.map(e=>esc(e.modelo+' (série '+e.serie+')')).join(', ')}.</div>`:''}
-  <div class="grid md:grid-cols-3 gap-4">${card('Empresas',dados.empresas.length,'text-blue-600')}${card('Zonas',dados.zonas.length,'text-blue-600')}${card('Equipamentos',dados.equipamentos.length,'text-blue-600')}</div>
-  <div class="card overflow-hidden"><div class="p-5 font-bold text-slate-900">Laudos recentes</div>${tabelaLaudos(ls.slice().sort((a,b)=>String(b.atualizadoEm).localeCompare(String(a.atualizadoEm))).slice(0,8))}</div>`;
-  $('pnNovo')?.addEventListener('click',()=>abrir('laudo'));
+  const ls=dados.laudos,tot=ls.length,cont=s=>ls.filter(l=>situacaoLaudo(l)===s).length;
+  const c={atende:cont('atende'),nao:cont('nao'),inconclusivo:cont('inconclusivo'),incompleto:cont('incompleto')};
+  const pct=v=>tot?Math.round(v*100/tot):0;
+  const h=new Date().getHours(),saud=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
+  const dataLonga=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const em30=new Date(Date.now()+30*86400000).toISOString().slice(0,10);
+  const venc=dados.equipamentos.filter(e=>e.validade&&e.validade<hoje()),avencer=dados.equipamentos.filter(e=>e.validade&&e.validade>=hoje()&&e.validade<=em30);
+  const kpi=(ic,cor,fundo,rot,v,sub)=>`<div class="card p-5 flex items-start gap-4 hover:shadow-md transition-shadow">
+     <div class="tile w-12 h-12 rounded-xl flex items-center justify-center shrink-0" style="background:${fundo}">${pict(ic,cor)}</div>
+     <div class="min-w-0"><div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${rot}</div><div class="text-3xl font-extrabold text-slate-900 leading-tight">${v}</div><div class="text-xs text-slate-500 mt-0.5">${sub}</div></div></div>`;
+  const barra=tot?`<div class="flex h-3 rounded-full overflow-hidden bg-slate-100">${[['atende','#10b981'],['nao','#f43f5e'],['inconclusivo','#f59e0b'],['incompleto','#94a3b8']].map(([k,cor])=>c[k]?`<div style="width:${c[k]*100/tot}%;background:${cor}" title="${SITUACAO[k][0]}: ${c[k]}"></div>`:'').join('')}</div>
+     <div class="flex flex-wrap gap-x-5 gap-y-1 mt-3 text-xs text-slate-600">${[['atende','#10b981'],['nao','#f43f5e'],['inconclusivo','#f59e0b'],['incompleto','#94a3b8']].map(([k,cor])=>`<span class="inline-flex items-center gap-1.5"><i style="width:10px;height:10px;border-radius:3px;background:${cor};display:inline-block"></i>${SITUACAO[k][0]} <b>${c[k]}</b> (${pct(c[k])}%)</span>`).join('')}</div>`
+    :'<p class="text-sm text-slate-500">Nenhum laudo cadastrado ainda. Os resultados aparecem aqui assim que o primeiro laudo for salvo.</p>';
+  const atalho=(ic,cor,fundo,rot,desc,acao,perm)=>perm?`<button type="button" class="card p-4 flex items-center gap-3 text-left hover:shadow-md hover:-translate-y-0.5 transition" data-atalho="${acao}"><span class="tile w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style="background:${fundo}">${pict(ic,cor,20)}</span><span><span class="block text-sm font-bold text-slate-900">${rot}</span><span class="block text-xs text-slate-500">${desc}</span></span></button>`:'';
+  const alertas=[...venc.map(e=>['#f43f5e','#fff1f2',`Calibração vencida — ${esc(e.modelo)} (série ${esc(e.serie)})`,`Venceu em ${dataBR(e.validade)}`]),...avencer.map(e=>['#f59e0b','#fffbeb',`Calibração a vencer — ${esc(e.modelo)} (série ${esc(e.serie)})`,`Vence em ${dataBR(e.validade)}`])];
+  if(!dados.zonas.length)alertas.push(['#2563eb','#eff6ff','Cadastre o zoneamento','Os limites de ruído dos laudos vêm da zona.']);
+  if(!dados.equipamentos.some(e=>e.tipo==='sonometro'))alertas.push(['#2563eb','#eff6ff','Cadastre o sonômetro','Em Cadastros gerais, com o certificado de calibração.']);
+  if(!dados.responsaveis.length)alertas.push(['#2563eb','#eff6ff','Cadastre o responsável técnico','Ele assina os laudos (registro e ART).']);
+  $('conteudo').innerHTML=`
+  <div class="rounded-2xl p-6 md:p-8 text-white relative overflow-hidden" style="background:linear-gradient(120deg,#0f172a 0%,#1e3a8a 60%,#1d4ed8 100%)">
+    <svg class="absolute right-0 top-0 h-full opacity-15" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100 Q 25 40 50 100 T 100 100 T 150 100 T 200 100 T 250 100 T 300 100 T 350 100 T 400 100" fill="none" stroke="#fff" stroke-width="3"/><path d="M0 120 Q 25 70 50 120 T 100 120 T 150 120 T 200 120 T 250 120 T 300 120 T 350 120 T 400 120" fill="none" stroke="#93c5fd" stroke-width="2"/><path d="M0 80 Q 25 20 50 80 T 100 80 T 150 80 T 200 80 T 250 80 T 300 80 T 350 80 T 400 80" fill="none" stroke="#bfdbfe" stroke-width="1.5"/></svg>
+    <div class="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="flex items-center gap-4"><div class="w-14 h-14 rounded-2xl bg-white/10 flex items-center justify-center">${pict('ondas','#fff',30)}</div>
+        <div><div class="text-xs font-bold uppercase tracking-widest text-sky-200">${esc(dataLonga)}</div><h2 class="text-2xl md:text-3xl font-extrabold">${saud}, ${esc(atual.nome.split(' ')[0])}</h2><p class="text-sm text-sky-100/90">Avaliação de ruído ambiental · CONAMA 01/1990 · ABNT NBR 10151:2019</p></div></div>
+      ${pode('laudos','criar')?`<button type="button" class="btn shadow-lg" style="background:#fff;color:#1e40af" data-atalho="laudo">＋ Novo laudo</button>`:''}
+    </div>
+  </div>
+  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+    ${kpi('laudo','#2563eb','#eff6ff','Laudos',tot,'emitidos no sistema')}
+    ${kpi('ok','#059669','#ecfdf5','Atende',c.atende,`${pct(c.atende)}% dos laudos`)}
+    ${kpi('nao','#e11d48','#fff1f2','Não atende',c.nao,`${pct(c.nao)}% dos laudos`)}
+    ${kpi('inc','#d97706','#fffbeb','Inconclusivo',c.inconclusivo,`${pct(c.inconclusivo)}% dos laudos`)}
+    ${kpi('pend','#64748b','#f1f5f9','Incompletos',c.incompleto,'faltam dados de medição')}
+  </div>
+  <div class="grid lg:grid-cols-3 gap-4">
+    <div class="card p-6 lg:col-span-2"><div class="flex items-center gap-2 mb-4">${pict('ondas','#2563eb',20)}<h3 class="font-bold text-slate-900">Resultados dos laudos</h3></div>${barra}
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
+        ${[['empresa','#7c3aed','#f5f3ff','Empresas',dados.empresas.length,'empresas'],['zona','#0891b2','#ecfeff','Zonas',dados.zonas.length,'zoneamento'],['sonometro','#2563eb','#eff6ff','Equipamentos',dados.equipamentos.length,'cadastros'],['rt','#059669','#ecfdf5','Resp. técnicos',dados.responsaveis.length,'cadastros']].map(([ic,cor,fundo,rot,v,tela])=>`<button type="button" class="rounded-xl border border-slate-200 p-4 text-left hover:bg-slate-50 transition" data-tela-ir="${tela}"><div class="flex items-center justify-between">${pict(ic,cor,22)}<span class="text-2xl font-extrabold text-slate-900">${v}</span></div><div class="text-xs font-semibold text-slate-500 mt-2">${rot}</div></button>`).join('')}
+      </div></div>
+    <div class="card p-6"><div class="flex items-center gap-2 mb-4">${pict('alerta','#d97706',20)}<h3 class="font-bold text-slate-900">Avisos</h3></div>
+      ${alertas.length?`<div class="space-y-2">${alertas.map(([cor,fundo,t,d])=>`<div class="aviso rounded-lg p-3 text-sm border-l-4" style="border-color:${cor};background:${fundo}"><div class="font-semibold text-slate-800">${t}</div><div class="text-xs text-slate-600">${d}</div></div>`).join('')}</div>`
+        :`<div class="flex items-center gap-3 text-sm text-emerald-700">${pict('ok','#059669',22)} Tudo em dia: nenhuma calibração vencida ou a vencer nos próximos 30 dias.</div>`}</div>
+  </div>
+  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+    ${atalho('laudo','#2563eb','#eff6ff','Novo laudo','Medições e relatório','laudo',pode('laudos','criar'))}
+    ${atalho('empresa','#7c3aed','#f5f3ff','Nova empresa','Contratante avaliada','empresas',pode('empresas','criar'))}
+    ${atalho('zona','#0891b2','#ecfeff','Nova zona','Limites por tipo de área','zonas',pode('zoneamento','criar'))}
+    ${atalho('sonometro','#059669','#ecfdf5','Novo equipamento','Sonômetro e calibrador','equipamentos',pode('cadastros','criar'))}
+  </div>
+  <div class="card overflow-hidden"><div class="p-5 flex items-center gap-2 border-b border-slate-200">${pict('laudo','#2563eb',20)}<h3 class="font-bold text-slate-900">Laudos recentes</h3></div>${tabelaLaudos(ls.slice().sort((a,b)=>String(b.atualizadoEm).localeCompare(String(a.atualizadoEm))).slice(0,8))}</div>`;
+  $('conteudo').querySelectorAll('[data-atalho]').forEach(b=>b.addEventListener('click',()=>{const a=b.dataset.atalho;
+    if(a==='laudo')return abrir('laudo');
+    if(a==='empresas'){abrir('empresas');formCrud(CRUD.empresas);return}
+    if(a==='zonas'){abrir('zoneamento');formCrud(CRUD.zonas);return}
+    if(a==='equipamentos'){abaCadastro='equipamentos';abrir('cadastros');formCrud(CRUD.equipamentos)}}));
+  $('conteudo').querySelectorAll('[data-tela-ir]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.telaIr==='cadastros')abaCadastro=b.querySelector('svg')&&b.textContent.includes('técnicos')?'responsaveis':'equipamentos';abrir(b.dataset.telaIr)}));
 }
 
 /* ---------------- laudos: lista ---------------- */
