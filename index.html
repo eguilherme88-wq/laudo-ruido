@@ -274,18 +274,24 @@ const LOGO_PADRAO='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="htt
 const ICONE_MINI='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><text x="4" y="31" font-family="Arial" font-weight="700" font-size="30" fill="#22c55e">P</text><path d="M26 6h9v9M22 10h9v9" fill="none" stroke="#84cc16" stroke-width="3"/></svg>');
 // deixa a logomarca branca com fundo transparente (para ficar sobre o azul do menu).
 // Se a imagem tiver fundo sólido (cantos opacos), esse fundo vira transparente.
-const _brancas={};
-function logoBranca(src){if(_brancas[src])return _brancas[src];return _brancas[src]=new Promise(ok=>{const im=new Image();im.onload=()=>{try{
-  let w=im.naturalWidth||260,h=im.naturalHeight||70;const k=Math.min(1,1200/w);if(/^data:image\/svg/.test(src)){const f=Math.max(1,600/w);w*=f;h*=f}else{w*=k;h*=k}w=Math.round(w);h=Math.round(h);
+// Enquanto converte (ou se a conversão falhar), mostra a imagem original já branca por CSS.
+var _brancas={};
+function converterBranca(src){return new Promise(ok=>{const im=new Image();const fim=setTimeout(()=>ok(null),5000);
+  im.onerror=()=>{clearTimeout(fim);ok(null)};
+  im.onload=()=>{clearTimeout(fim);try{
+  let w=im.naturalWidth||260,h=im.naturalHeight||70;if(/^data:image\/svg/.test(src)){const f=Math.max(1,600/w);w*=f;h*=f}else{const k=Math.min(1,1200/w);w*=k;h*=k}w=Math.max(1,Math.round(w));h=Math.max(1,Math.round(h));
   const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0,w,h);const d=x.getImageData(0,0,w,h),p=d.data;
   const cs=[0,(w-1)*4,(h-1)*w*4,((h-1)*w+w-1)*4];const opaco=cs.every(i=>p[i+3]>200);let br=0,bg=0,bb=0;cs.forEach(i=>{br+=p[i]/4;bg+=p[i+1]/4;bb+=p[i+2]/4});
   for(let i=0;i<p.length;i+=4){let a=p[i+3];if(opaco){const dist=Math.sqrt((p[i]-br)**2+(p[i+1]-bg)**2+(p[i+2]-bb)**2);a=Math.min(a,Math.max(0,Math.min(255,(dist-25)*3)))}p[i]=p[i+1]=p[i+2]=255;p[i+3]=a}
-  x.putImageData(d,0,0);ok(c.toDataURL('image/png'))}catch(e){ok(src)}};im.onerror=()=>ok(src);im.src=src})}
+  x.putImageData(d,0,0);ok(c.toDataURL('image/png'))}catch(e){ok(null)}};im.src=src})}
+function mostrarBranca(img,src){if(!img||!src)return;img.dataset.origem=src;img.style.filter='brightness(0) invert(1)';img.src=src;
+  const pr=_brancas[src]||(_brancas[src]=converterBranca(src));
+  pr.then(b=>{if(b&&img.dataset.origem===src){img.style.filter='';img.src=b}}).catch(()=>{})}
 function aplicarLogos(){const l=dados.config.logoSistema||LOGO_PADRAO;$('logoLogin').src=l;
-  logoBranca(l).then(b=>$('logoSistema').src=b);logoBranca(dados.config.logoSistema||ICONE_MINI).then(b=>$('logoMini').src=b);
-  document.querySelectorAll('img[data-branca]').forEach(i=>logoBranca(i.getAttribute('src')).then(b=>i.src=b))}
+  mostrarBranca($('logoSistema'),l);mostrarBranca($('logoMini'),dados.config.logoSistema||ICONE_MINI);
+  document.querySelectorAll('img[data-branca]').forEach(i=>mostrarBranca(i,i.getAttribute('src')))}
 // se uma logomarca salva não abrir, mostra a logomarca padrão no lugar (em vez do ícone de imagem quebrada)
-[['logoSistema',()=>LOGO_PADRAO],['logoLogin',()=>LOGO_PADRAO],['logoMini',()=>ICONE_MINI]].forEach(([id,pad])=>$(id).addEventListener('error',e=>{const p=pad();if(e.target.src!==p)e.target.src=p}));
+[['logoSistema',()=>LOGO_PADRAO],['logoLogin',()=>LOGO_PADRAO],['logoMini',()=>ICONE_MINI]].forEach(([id,pad])=>$(id).addEventListener('error',e=>{const p=pad();if(e.target.src===p)return;if(id==='logoLogin')e.target.src=p;else mostrarBranca(e.target,p)}));
 // carrega qualquer imagem (inclusive SVG) e devolve PNG; recusa arquivo que o navegador não consegue desenhar
 function imagemParaPng(arquivo,max=600){return new Promise((ok,erro)=>{
   const fr=new FileReader();fr.onerror=()=>erro(new Error('Não foi possível ler o arquivo.'));
@@ -791,7 +797,7 @@ function telaConfig(){
   <div class="card p-6 space-y-3"><h3 class="font-bold text-slate-900">Minha senha</h3><div class="grid md:grid-cols-3 gap-4"><input type="password" id="cfgSenhaAtual" class="inp" placeholder="Senha atual" autocomplete="current-password"><input type="password" id="cfgSenhaNova" class="inp" placeholder="Nova senha (mín. 8)" autocomplete="new-password"><button type="button" class="btn btn-s" id="cfgTrocarSenha">Alterar senha</button></div></div>
   <div class="card p-6 space-y-3"><h3 class="font-bold text-slate-900">Cópia de segurança</h3><p class="text-xs text-slate-500">Os dados ficam guardados neste navegador. Baixe uma cópia regularmente e use-a para levar os dados para outro computador.</p>
    <div class="flex flex-wrap gap-2">${atual.perfil==='admin'?'<button type="button" class="btn btn-s" id="cfgExportar">Baixar cópia (.json)</button><label class="btn btn-s cursor-pointer">Restaurar cópia<input type="file" accept="application/json" id="cfgImportar" class="hidden"></label>':'<span class="text-xs text-slate-500">Disponível para o Administrador.</span>'}</div></div>`;
-  document.querySelectorAll('img[data-branca]').forEach(i=>logoBranca(i.getAttribute('src')).then(b=>i.src=b));
+  document.querySelectorAll('img[data-branca]').forEach(i=>mostrarBranca(i,i.getAttribute('src')));
   biometriaDisponivel().then(ok=>{if(!ok){$('bioAtivar').disabled=true;$('bioAviso').innerHTML='<span class="text-amber-700">Este aparelho ou navegador não oferece reconhecimento biométrico (ou a página não está em endereço seguro https).</span>'}});
   $('bioAtivar').addEventListener('click',async()=>{const b=$('bioAtivar');b.disabled=true;$('bioAviso').innerHTML='<span class="text-slate-600">Siga as instruções do aparelho...</span>';try{await ativarBiometria();auditar('Reconhecimento facial ou digital ativado','configuracoes',atual.nome,nomeAparelho());toast('Pronto! Na próxima vez use "Entrar com reconhecimento facial ou digital".');telaConfig()}catch(e){$('bioAviso').innerHTML=`<span class="text-rose-700">${esc(erroBio(e))}</span>`;b.disabled=false}});
   $('cfgTrocarSenha').addEventListener('click',async()=>{const a=$('cfgSenhaAtual').value,n=$('cfgSenhaNova').value;if(await hashSenha(a,atual.sal)!==atual.senha)return toast('Senha atual incorreta.');if(n.length<8)return toast('A nova senha precisa ter pelo menos 8 caracteres.');atual.sal=novoSal();atual.senha=await hashSenha(n,atual.sal);await salvar('usuarios');auditar('Senha alterada pelo próprio usuário','usuarios',atual.nome);$('cfgSenhaAtual').value=$('cfgSenhaNova').value='';toast('Senha alterada.')});
